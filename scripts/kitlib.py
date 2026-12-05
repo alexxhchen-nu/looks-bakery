@@ -14,6 +14,12 @@ from pathlib import Path
 if sys.version_info < (3, 10):
     raise SystemExit("需要 Python 3.10 或更高版本（macOS/Linux 用 python3，Windows 用 py -3）")
 
+
+# 输出全是中文：Windows 上管道或重定向时默认编码是 cp1252，会在打印时崩溃，所以统一成 UTF-8。
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 PACK_SRC = SKILL_ROOT / "assets" / "pack" / "src"
 PACK_DIST = SKILL_ROOT / "assets" / "pack" / "dist" / "pack.json"
