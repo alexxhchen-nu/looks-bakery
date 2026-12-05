@@ -256,6 +256,23 @@ class TestResume(PlanBase):
         self.assertIn("补记", out[0])
         self.assertEqual(self.apply(path, digest)[0].split("：")[1][:4], "此前已完")
 
+    def test_crash_after_delete_before_state_is_recovered(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "delete_ref", "name": "x"}])
+        self.apply(p2, d2)
+        planlib.state_path_for(p2).unlink()
+        self.assertIn("补记", self.apply(p2, d2)[0])
+
+    def test_deleted_by_someone_else_is_not_mistaken_for_done(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "delete_ref", "name": "x"}])
+        import shutil
+        shutil.rmtree(self.lib / "refs" / "x")  # 手工删除，没有 .trash 备份
+        with self.assertRaises(kitlib.KitError):
+            self.apply(p2, d2)
+
 
 class TestHostileInput(PlanBase):
     def test_hand_edited_op_id_cannot_escape_library(self):

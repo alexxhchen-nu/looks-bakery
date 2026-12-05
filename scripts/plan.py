@@ -437,8 +437,10 @@ def verified_done(plan: dict, state: dict, library: Path, pack: dict) -> set:
 
 def reconcile(plan: dict, done: set, library: Path, pack: dict) -> dict:
     """找出“已经写入库、但状态文件还没来得及记录”的操作（执行后、记状态前崩溃）。
-    只在库里的结果和计划要写的内容逐字节一致时才认定，所以不会把别的改动当成已完成。只读。"""
+    新增/替换：库里的结果和计划要写的内容逐字节一致。删除：目标已不在，并且 .trash 里有本计划本操作留下的备份。
+    所以不会把别的改动当成已完成。只读。"""
     table = action_table(pack)
+    digest = plan_digest(plan)
     found: dict = {}
     for op in plan["operations"]:
         if op["id"] in done:
@@ -448,8 +450,9 @@ def reconcile(plan: dict, done: set, library: Path, pack: dict) -> dict:
         pre = op["preconditions"]["sha256"]
         if verb == "delete":
             present = (library / "refs" / name).exists() if kind == "refs" else target_path(library, kind, name).exists()
-            if pre is not None and not present:
-                found[op["id"]] = {"output_sha256": None, "trash": None}
+            backups = sorted((library / ".trash").glob(f"{digest[:12]}-{op['id']}-*")) if (library / ".trash").is_dir() else []
+            if pre is not None and not present and backups:
+                found[op["id"]] = {"output_sha256": None, "trash": str(backups[-1])}
             continue
         p = target_path(library, kind, name)
         expected = sha_bytes(_json_bytes(op["data"]))
