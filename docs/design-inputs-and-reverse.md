@@ -17,12 +17,15 @@
 - 不绑定某个生图工具的参数格式（按工具导出放到后面）。
 - 不上传图片到任何服务。
 
-## 2. 两层存储
+## 2. 存储与工作区
 
 | 层 | 内容 | 位置 |
 | --- | --- | --- |
 | 个人库（长期） | 确认过的参考、部件、图 | `~/looks-bakery-library`（`LOOKS_BAKERY_LIBRARY`） |
-| 项目文件夹（一次任务） | 这次用到的原图、清单、草稿、计划、渲染结果 | `~/looks-bakery-projects/<名字>/`（`LOOKS_BAKERY_PROJECTS`） |
+| 工作区 | 装所有项目文件夹的父目录 | 由用户指定；首次使用时问一次，建议默认 `~/looks-bakery-projects`（`LOOKS_BAKERY_PROJECTS` 可覆盖） |
+| 项目文件夹（一次任务） | 这次用到的原图、清单、草稿、计划、渲染结果 | `<工作区>/<名字>/`；某个任务也可以指定别的位置 |
+
+**首次使用**：Agent 问一次——工作区放哪、同图被多处引用怎么存（§4）、用哪个反推 Skill（§5）——创建工作区，把答案记进个人库里的 `config.json`（只含设置，不含密钥，写入前需用户确认）。之后每个任务在工作区里建一个项目文件夹。
 
 规则：项目文件夹里的东西，**经用户确认后才由 `plan.py` 送进个人库**。没确认的不进库。
 
@@ -56,15 +59,16 @@
 | 列 | 含义 |
 | --- | --- |
 | `id` | 内容哈希前 8 位 |
-| `file` | 相对路径，如 `inbox/a1b2c3d4.png` |
+| `file_name` | 相对路径，如 `inbox/a1b2c3d4.png` |
 | `role` | `pose` / `style` / `composition` / `subject` / 空（未定） |
 | `part` | 关联的部件名或参考名，可空 |
 | `note` | 用户或 Agent 的备注 |
 | `original_name` | 原文件名 |
 | `source` | `chat` / `path` / `drop` |
 
-格式决定：**清单用 CSV，库里的正式数据仍用 JSON。** CSV 只在项目文件夹里，方便用表格软件批量标注；进库前由程序读取并校验，两边不混用。
-CSV 读写统一 UTF-8；是否带 BOM 以便 Excel 正确显示中文，实现时用测试验证，目前未验证。
+格式决定：**清单用 CSV，库里的正式数据仍用 JSON。** 依据（搜索摘要，未逐条深读）：Hugging Face 的图片数据集用文件夹里的 `metadata.csv`，以 `file_name` 列指向图片（[文档](https://huggingface.co/docs/datasets/main/en/image_dataset)）；Google 的图像数据导入接受 CSV 或 JSON Lines（[文档](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/image-data/classification/prepare-data)）。CSV 适合扁平的逐图信息，嵌套信息才需要 JSONL。所以列名沿用 `file_name`。
+旁文件（每张图一个同名小文件）靠文件名配对，改名或搬动会悄悄断链（[相关讨论](https://digitalrelics.uk/posts/metadata-standards/embedded-vs-sidecar-metadata)）。所以用一个集中的清单，再用哈希校验。
+CSV 只在项目文件夹里，进库前由程序读取并校验。读写统一 UTF-8；是否带 BOM 以便 Excel 正确显示中文，实现时用测试验证，目前未验证。
 校验项：文件存在；哈希与 `id` 一致；`role` 在允许的集合内；`id` 不重复。
 
 ## 4. 部件挂图：`visuals`
@@ -79,7 +83,7 @@ visuals:
 - 图和部件一起存，进库走 `plan.py`，新增“只有参考和开了 `visuals` 的部件可以带图”的校验。
 - 渲染输出分两块：**提示词**，以及**附图清单**（图的路径和角色）。
 - 附图清单不绑定工具参数名，只说“这张图作为姿势参考”。
-- 待定：同一张图被两个对象引用时，各存一份还是共用一份。先各存一份，不改现状。
+- 同一张图被多个对象引用时怎么存，由用户配置 `image_storage` 决定：`copy`（各存一份）、`share`（共用一份，删除前检查是否仍被引用）、`ask`（每次在 dry-run 里让用户选）。首次使用时问一次，默认 `ask`。实现顺序：`copy` 先，`share` 随后（需要引用检查，未验证），`ask` 最后。
 
 ### 姿势部件（第一个使用 `visuals` 的种类）
 
@@ -119,7 +123,9 @@ visuals:
 | 实现 | 做什么 | 状态与限制 |
 | --- | --- | --- |
 | A. Agent 直接看图 | 通用，无依赖，按字段表填 | 可行；质量取决于模型 |
-| B. 外部反推 Skill（如已装的 nuyoah） | 读取它的输出，映射成 `draft.json` | 它的真源是维护者私有的，所以只做“输出到字段”的映射，不修改它 |
+| B. 用户指定的反推 Skill（例如已装的 nuyoah） | 读取它的输出，映射成 `draft.json`；用哪个由配置 `reverse_skill` 决定 | 只做“输出到字段”的映射，不修改那个 Skill；它的真源是私有的也不影响 |
+
+选择顺序：用户指定的 Skill 优先，没指定或不可用时回退到 A。
 
 ## 6. 隐私与安全
 
@@ -136,9 +142,15 @@ visuals:
 | 0.5 | 反推契约（`draft.json`）+ 实现 A + 草稿校验 | 缺字段进 `unknown`；草稿值不合规被拒；不能直接写库 |
 | 之后 | 按目标工具导出；HTML 清单页；`plan.py restore`；类型化判断等可选适配器（已决定本阶段不做 Jev） | 另行设计 |
 
-## 8. 待确认
+## 8. 已决定与待确认
 
-1. 项目文件夹默认放 `~/looks-bakery-projects/` 吗？
-2. 清单用 CSV 吗？（建议 CSV）
-3. 同一张图被两个对象引用，先各存一份，可以吗？
-4. 反推实现 B（读取 nuyoah 输出）要不要放进 0.5，还是只做实现 A？
+已决定：
+1. 工作区由用户指定，首次使用时创建，默认建议 `~/looks-bakery-projects`（§2）。
+2. 清单用 CSV，列名沿用 `file_name`（§3）。
+3. 同图多处引用的存法：用户配置，默认 `ask`（§4）。
+4. 反推：用户指定的 Skill 优先，回退到 A（§5）。
+5. 本阶段不做 Jev 类型化判断适配器。
+
+待确认：
+1. 首次使用时是否一次问完三项（工作区、图片存法、反推 Skill）？
+2. 设置放个人库里的 `config.json` 可以吗？
