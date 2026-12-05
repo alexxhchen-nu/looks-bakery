@@ -1,0 +1,10 @@
+# 配色对象。规则：mid 比 top 浅；只有 ink 是最强的深浅对比；subject_hi 与 bottom 同色相，subject_lo 比它深一级。
+name: brown-slate
+status: planned
+top       : { name: 暖棕色, hex: "#8A5A3C" }
+mid       : { name: 浅沙色, hex: "#E3C99A" }
+bottom    : { name: 石板蓝, hex: "#6F8FA8" }
+subject_hi: { name: 石板蓝, hex: "#6F8FA8" }
+subject_lo: { name: 深石板蓝, hex: "#556F86" }
+ink       : { name: 奶油白, hex: "#F4E6CF" }
+note: subject_lo 是推算值，没出图验证过

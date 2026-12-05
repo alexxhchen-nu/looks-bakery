@@ -1,0 +1,9 @@
+# 配色对象。规则：mid 比 top 浅；只有 ink 是最强的深浅对比；subject_hi 与 bottom 同色相，subject_lo 比它深一级。
+name: teal-pink
+status: used
+top       : { name: 青绿色, hex: "#6CD3BF" }
+mid       : { name: 淡黄绿色, hex: "#D4EBA6" }
+bottom    : { name: 粉色, hex: "#F4A0AE" }
+subject_hi: { name: 粉色, hex: "#F4A0AE" }
+subject_lo: { name: 玫粉色, hex: "#E07A92" }
+ink       : { name: 深森林绿, hex: "#1F5A33" }

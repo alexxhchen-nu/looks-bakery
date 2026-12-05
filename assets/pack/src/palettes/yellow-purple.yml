@@ -1,0 +1,9 @@
+# 配色对象。规则：mid 比 top 浅；只有 ink 是最强的深浅对比；subject_hi 与 bottom 同色相，subject_lo 比它深一级。
+name: yellow-purple
+status: used
+top       : { name: 奶油黄色, hex: "#FCE79A" }
+mid       : { name: 桃粉色, hex: "#F6D5C4" }
+bottom    : { name: 薰衣草紫, hex: "#B79AE0" }
+subject_hi: { name: 淡薰衣草紫, hex: "#D8C3F0" }
+subject_lo: { name: 暗紫色, hex: "#A07CC8" }
+ink       : { name: 深紫红色, hex: "#5B1B5E" }

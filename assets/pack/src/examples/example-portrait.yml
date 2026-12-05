@@ -1,0 +1,17 @@
+type: portrait
+style: neutral-photo
+palette: example-warm-neutral
+status: example
+source: 合成示例，不来自某张参考图，只用来测试人像类型
+ratio: "4:5"
+size: "1600×2000"
+crop: 胸部以上的近景
+camera: 平视机位，约 85mm 中长焦的视觉感
+subject_share: 60%
+subject: 一位成年人物，脸朝向镜头，位于画面中间
+skin_detail: 肤色自然，鼻梁和颧骨有柔和的高光
+expression: 虹膜略偏向画面右侧，嘴角自然放松
+pose: 一只手轻托下巴，手在画面左下方，手指自然弯曲
+hair: 短发，发梢在画面左侧略微翘起
+attire: 深色高领针织衫，领口贴合颈部
+background: 背景是简洁的纯色墙面，没有其他物体

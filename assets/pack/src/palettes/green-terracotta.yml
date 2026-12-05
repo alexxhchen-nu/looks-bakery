@@ -1,0 +1,9 @@
+# 配色对象。规则：mid 比 top 浅；只有 ink 是最强的深浅对比；subject_hi 与 bottom 同色相，subject_lo 比它深一级。
+name: green-terracotta
+status: used
+top       : { name: 深绿色, hex: "#2F5D46" }
+mid       : { name: 暖金色, hex: "#C9B26A" }
+bottom    : { name: 陶土色, hex: "#C98B7B" }
+subject_hi: { name: 陶土色, hex: "#C98B7B" }
+subject_lo: { name: 赭红色, hex: "#A86A5A" }
+ink       : { name: 奶油白, hex: "#F3EBD3" }

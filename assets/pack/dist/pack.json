@@ -1,0 +1,597 @@
+{
+  "blocks": {
+    "blocks": {
+      "avoid": {
+        "examples": [
+          "只写当前图片会丢的结构"
+        ],
+        "group": "约束",
+        "name": "防线",
+        "question": "哪些地方容易跑偏"
+      },
+      "clarity": {
+        "examples": [
+          "输出尺寸",
+          "锐度层级",
+          "焦点",
+          "景深",
+          "压缩感"
+        ],
+        "group": "外观系统",
+        "name": "清晰度",
+        "question": "哪里清楚、哪里柔"
+      },
+      "color": {
+        "examples": [
+          "配色对象"
+        ],
+        "group": "环境",
+        "name": "色彩",
+        "question": "用了哪些颜色、各自什么角色"
+      },
+      "frame": {
+        "examples": [
+          "比例",
+          "景别",
+          "机位",
+          "主体占比",
+          "负空间"
+        ],
+        "group": "空间系统",
+        "name": "画幅",
+        "question": "画面多大、怎么裁"
+      },
+      "layout": {
+        "applies": "有文字或图形元素时",
+        "examples": [
+          "分区",
+          "网格",
+          "层级",
+          "阅读路径"
+        ],
+        "group": "空间系统",
+        "name": "版式",
+        "question": "文字和图形怎么排"
+      },
+      "light": {
+        "examples": [
+          "方向",
+          "软硬",
+          "冷暖",
+          "投影"
+        ],
+        "group": "环境",
+        "name": "光线",
+        "question": "光从哪来、怎么落"
+      },
+      "medium": {
+        "examples": [
+          "数字插画海报",
+          "摄影",
+          "3D 渲染",
+          "界面",
+          "像素画"
+        ],
+        "group": "外观系统",
+        "name": "媒介",
+        "question": "这是什么类型的图像"
+      },
+      "scene": {
+        "applies": "有明确场景时",
+        "examples": [
+          "背景",
+          "前中后景",
+          "遮挡"
+        ],
+        "group": "内容",
+        "name": "场景",
+        "question": "在什么环境里"
+      },
+      "style": {
+        "examples": [
+          "粉彩渐变",
+          "赛博朋克",
+          "极简",
+          "胶片",
+          "国风"
+        ],
+        "group": "外观系统",
+        "name": "风格",
+        "question": "看上去是什么美学"
+      },
+      "subject": {
+        "examples": [
+          "身份",
+          "姿态",
+          "表情",
+          "服装",
+          "道具"
+        ],
+        "group": "内容",
+        "name": "主体",
+        "question": "画的是谁、在做什么"
+      },
+      "text": {
+        "applies": "有文字时",
+        "examples": [
+          "内容",
+          "字体类别",
+          "字重",
+          "位置"
+        ],
+        "group": "内容",
+        "name": "文字",
+        "question": "文字内容和样式"
+      },
+      "texture": {
+        "examples": [
+          "哑光",
+          "颗粒",
+          "金属",
+          "玻璃",
+          "织物",
+          "石膏"
+        ],
+        "group": "外观系统",
+        "name": "质感",
+        "question": "表面摸上去是什么感觉"
+      }
+    },
+    "groups": [
+      "外观系统",
+      "空间系统",
+      "内容",
+      "环境",
+      "约束"
+    ],
+    "version": "0.1.0"
+  },
+  "palettes": {
+    "black-brown": {
+      "bottom": {
+        "hex": "#7B4B33",
+        "name": "暖棕色"
+      },
+      "ink": {
+        "hex": "#F1E9DA",
+        "name": "米白色"
+      },
+      "mid": {
+        "hex": "#6B5230",
+        "name": "暗琥珀色"
+      },
+      "name": "black-brown",
+      "status": "planned",
+      "subject_hi": {
+        "hex": "#2B2624",
+        "name": "炭黑色"
+      },
+      "subject_lo": {
+        "hex": "#0F0D0C",
+        "name": "深黑色"
+      },
+      "top": {
+        "hex": "#1A1816",
+        "name": "炭黑色"
+      }
+    },
+    "blue-peach": {
+      "bottom": {
+        "hex": "#F2B38F",
+        "name": "蜜桃色"
+      },
+      "ink": {
+        "hex": "#1D2F5C",
+        "name": "深海军蓝"
+      },
+      "mid": {
+        "hex": "#F2E6B0",
+        "name": "淡奶油黄"
+      },
+      "name": "blue-peach",
+      "status": "used",
+      "subject_hi": {
+        "hex": "#F2B38F",
+        "name": "蜜桃色"
+      },
+      "subject_lo": {
+        "hex": "#D98E6B",
+        "name": "杏棕色"
+      },
+      "top": {
+        "hex": "#7FA6D9",
+        "name": "粉蓝色"
+      }
+    },
+    "brown-slate": {
+      "bottom": {
+        "hex": "#6F8FA8",
+        "name": "石板蓝"
+      },
+      "ink": {
+        "hex": "#F4E6CF",
+        "name": "奶油白"
+      },
+      "mid": {
+        "hex": "#E3C99A",
+        "name": "浅沙色"
+      },
+      "name": "brown-slate",
+      "note": "subject_lo 是推算值，没出图验证过",
+      "status": "planned",
+      "subject_hi": {
+        "hex": "#6F8FA8",
+        "name": "石板蓝"
+      },
+      "subject_lo": {
+        "hex": "#556F86",
+        "name": "深石板蓝"
+      },
+      "top": {
+        "hex": "#8A5A3C",
+        "name": "暖棕色"
+      }
+    },
+    "example-warm-neutral": {
+      "accent": {
+        "hex": "#B5513A",
+        "name": "砖红色"
+      },
+      "anchor": {
+        "hex": "#3B2A22",
+        "name": "深棕色"
+      },
+      "bg": {
+        "hex": "#CFC6BB",
+        "name": "暖灰色"
+      },
+      "name": "example-warm-neutral",
+      "skin_tone": {
+        "hex": "#E3BFA0",
+        "name": "暖米色"
+      },
+      "status": "example"
+    },
+    "green-terracotta": {
+      "bottom": {
+        "hex": "#C98B7B",
+        "name": "陶土色"
+      },
+      "ink": {
+        "hex": "#F3EBD3",
+        "name": "奶油白"
+      },
+      "mid": {
+        "hex": "#C9B26A",
+        "name": "暖金色"
+      },
+      "name": "green-terracotta",
+      "status": "used",
+      "subject_hi": {
+        "hex": "#C98B7B",
+        "name": "陶土色"
+      },
+      "subject_lo": {
+        "hex": "#A86A5A",
+        "name": "赭红色"
+      },
+      "top": {
+        "hex": "#2F5D46",
+        "name": "深绿色"
+      }
+    },
+    "teal-pink": {
+      "bottom": {
+        "hex": "#F4A0AE",
+        "name": "粉色"
+      },
+      "ink": {
+        "hex": "#1F5A33",
+        "name": "深森林绿"
+      },
+      "mid": {
+        "hex": "#D4EBA6",
+        "name": "淡黄绿色"
+      },
+      "name": "teal-pink",
+      "status": "used",
+      "subject_hi": {
+        "hex": "#F4A0AE",
+        "name": "粉色"
+      },
+      "subject_lo": {
+        "hex": "#E07A92",
+        "name": "玫粉色"
+      },
+      "top": {
+        "hex": "#6CD3BF",
+        "name": "青绿色"
+      }
+    },
+    "yellow-purple": {
+      "bottom": {
+        "hex": "#B79AE0",
+        "name": "薰衣草紫"
+      },
+      "ink": {
+        "hex": "#5B1B5E",
+        "name": "深紫红色"
+      },
+      "mid": {
+        "hex": "#F6D5C4",
+        "name": "桃粉色"
+      },
+      "name": "yellow-purple",
+      "status": "used",
+      "subject_hi": {
+        "hex": "#D8C3F0",
+        "name": "淡薰衣草紫"
+      },
+      "subject_lo": {
+        "hex": "#A07CC8",
+        "name": "暗紫色"
+      },
+      "top": {
+        "hex": "#FCE79A",
+        "name": "奶油黄色"
+      }
+    }
+  },
+  "refs": {
+    "example-portrait": {
+      "attire": "深色高领针织衫，领口贴合颈部",
+      "background": "背景是简洁的纯色墙面，没有其他物体",
+      "camera": "平视机位，约 85mm 中长焦的视觉感",
+      "crop": "胸部以上的近景",
+      "expression": "虹膜略偏向画面右侧，嘴角自然放松",
+      "hair": "短发，发梢在画面左侧略微翘起",
+      "palette": "example-warm-neutral",
+      "pose": "一只手轻托下巴，手在画面左下方，手指自然弯曲",
+      "ratio": "4:5",
+      "size": "1600×2000",
+      "skin_detail": "肤色自然，鼻梁和颧骨有柔和的高光",
+      "source": "合成示例，不来自某张参考图，只用来测试人像类型",
+      "status": "example",
+      "style": "neutral-photo",
+      "subject": "一位成年人物，脸朝向镜头，位于画面中间",
+      "subject_share": "60%",
+      "type": "portrait"
+    },
+    "example-poster": {
+      "accessories": "脖子上有一个细细的项圈",
+      "glow": false,
+      "headline": "keep it simple",
+      "material": "表面是细腻的哑光陶瓷质感，颗粒细腻，没有硬描边和金属反光",
+      "palette": "blue-peach",
+      "pose": "前爪并拢搭在画面下缘",
+      "ratio": "1:2.00",
+      "size": "1080×2160",
+      "source": "合成示例，不来自某张参考图",
+      "status": "example",
+      "style": "pastel-gradient",
+      "subject": "一只蜷着尾巴的猫的半身像",
+      "subject_detail": "猫闭着眼睛，耳朵向前，嘴角微微上扬",
+      "subject_placement": "头部位于水平中线，底部在画面下缘被裁切",
+      "subject_share": "46%",
+      "text_height": "50%",
+      "text_width": "62%",
+      "top_share": "45%",
+      "type": "poster"
+    }
+  },
+  "spec_version": 1,
+  "styles": {
+    "neutral-photo": {
+      "avoid": "画面变成插画感、皮肤被过度磨平、手部结构变形",
+      "clarity": "面部最清晰，向画面边缘逐级柔化",
+      "description": "中性写实摄影：自然皮肤纹理，单一主光，面部最清晰。",
+      "light": "单一主光，明暗过渡柔和",
+      "medium_desc": "写实人像摄影",
+      "name": "neutral-photo",
+      "status": "example",
+      "style_desc": "自然、不过度修饰",
+      "texture": "保留自然的皮肤纹理，没有塑料感"
+    },
+    "pastel-gradient": {
+      "avoid": "文字被渐变或光晕盖住，背景出现多余装饰",
+      "clarity": "文字最清晰，主体细节次之，渐变背景最柔，整体保持简洁",
+      "description": "粉彩渐变，哑光低对比，细颗粒，柔光无投影。",
+      "headline_note": "",
+      "light": "光线柔和，没有明显投影",
+      "name": "pastel-gradient",
+      "style_desc": "粉彩渐变风格的数字插画",
+      "text_style": "粗体无衬线英文",
+      "texture": "哑光、低对比、带细微颗粒"
+    }
+  },
+  "types": {
+    "portrait": {
+      "description": "单人写实人像摄影。不含海报版式，需要文字版式时改用 poster 类型。",
+      "fragments": [
+        {
+          "covers": [
+            "medium",
+            "style",
+            "texture"
+          ],
+          "id": "look",
+          "text": "{{medium_desc}}，{{style_desc}}，{{texture}}。"
+        },
+        {
+          "covers": [
+            "frame"
+          ],
+          "id": "frame",
+          "text": "{{ratio}} 画幅（约 {{size}} 像素），{{crop}}，{{camera}}，主体约占画面 {{subject_share}}。"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "face",
+          "text": "{{subject}}，{{skin_detail}}，{{expression}}。"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "pose",
+          "text": "{{pose}}。"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "hair",
+          "text": "{{hair}}。",
+          "when": "hair"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "attire",
+          "text": "{{attire}}。"
+        },
+        {
+          "covers": [
+            "scene"
+          ],
+          "id": "scene",
+          "text": "{{background}}。"
+        },
+        {
+          "covers": [
+            "color"
+          ],
+          "id": "color",
+          "text": "色彩上，背景是{{bg.name}}（{{bg.hex}}），肤色是{{skin_tone.name}}（{{skin_tone.hex}}），点缀色是{{accent.name}}（{{accent.hex}}）。"
+        },
+        {
+          "covers": [
+            "light"
+          ],
+          "id": "light",
+          "text": "{{light}}。"
+        },
+        {
+          "covers": [
+            "clarity"
+          ],
+          "id": "clarity",
+          "text": "{{clarity}}。"
+        },
+        {
+          "covers": [
+            "avoid"
+          ],
+          "id": "avoid",
+          "text": "避免{{avoid}}。"
+        }
+      ],
+      "name": "portrait",
+      "version": "0.1.0"
+    },
+    "poster": {
+      "description": "上方渐变背景，中部居中文字，下方主体半身像。换主题只改配色、文字、主体。",
+      "fragments": [
+        {
+          "covers": [
+            "medium",
+            "style",
+            "texture",
+            "frame"
+          ],
+          "id": "look",
+          "text": "竖幅手机壁纸海报，约 {{ratio}} 的超长比例，输出尺寸约 {{size}} 像素。{{style_desc}}，{{texture}}。"
+        },
+        {
+          "covers": [
+            "layout",
+            "color"
+          ],
+          "id": "gradient",
+          "text": "上方约 {{top_share}} 是几乎空白的{{top.name}}渐变背景（{{top.hex}}），向下过渡为中部的{{mid.name}}（{{mid.hex}}），再过渡到底部的{{bottom.name}}（{{bottom.hex}}）。"
+        },
+        {
+          "covers": [
+            "text",
+            "layout",
+            "color"
+          ],
+          "id": "headline",
+          "text": "画面竖向约 {{text_height}} 的位置，居中放一行{{ink.name}}（{{ink.hex}}）的{{text_style}}“{{headline}}”{{headline_note}}，宽度约占画面 {{text_width}}。"
+        },
+        {
+          "covers": [
+            "light",
+            "color"
+          ],
+          "id": "glow",
+          "text": "文字后面有一团柔和的{{mid.name}}光晕。",
+          "when": "glow"
+        },
+        {
+          "covers": [
+            "subject",
+            "frame"
+          ],
+          "id": "placement",
+          "text": "文字下方紧接{{subject}}，占画面下方约 {{subject_share}}，{{subject_placement}}。"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "detail",
+          "text": "{{subject_detail}}。"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "pose",
+          "text": "{{pose}}。"
+        },
+        {
+          "covers": [
+            "subject"
+          ],
+          "id": "attire",
+          "text": "{{accessories}}。"
+        },
+        {
+          "covers": [
+            "color",
+            "texture"
+          ],
+          "id": "tone",
+          "text": "主体整体为哑光{{subject_hi.name}}（{{subject_hi.hex}}），褶皱和暗部是{{subject_lo.name}}（{{subject_lo.hex}}），{{material}}，下部与底部背景自然融合。"
+        },
+        {
+          "covers": [
+            "light"
+          ],
+          "id": "light",
+          "text": "{{light}}。"
+        },
+        {
+          "covers": [
+            "clarity"
+          ],
+          "id": "clarity",
+          "text": "{{clarity}}。"
+        },
+        {
+          "covers": [
+            "avoid"
+          ],
+          "id": "avoid",
+          "text": "避免{{avoid}}。"
+        }
+      ],
+      "name": "poster",
+      "version": "0.1.0"
+    }
+  }
+}

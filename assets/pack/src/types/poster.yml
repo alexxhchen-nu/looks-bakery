@@ -1,0 +1,20 @@
+# 类型：竖幅粉彩渐变文字海报。fragments 按渲染顺序排列，拼成一个连续段落。
+# 槽位优先级（后者覆盖前者）：风格文件 < 配色文件 < 参考条目。
+# 缺槽位时渲染失败。when 指向一个为真才渲染的槽位。
+name: poster
+version: 0.1.0
+description: 上方渐变背景，中部居中文字，下方主体半身像。换主题只改配色、文字、主体。
+
+fragments:
+  - { id: look,       covers: [medium, style, texture, frame], text: "竖幅手机壁纸海报，约 {{ratio}} 的超长比例，输出尺寸约 {{size}} 像素。{{style_desc}}，{{texture}}。" }
+  - { id: gradient,   covers: [layout, color],                 text: "上方约 {{top_share}} 是几乎空白的{{top.name}}渐变背景（{{top.hex}}），向下过渡为中部的{{mid.name}}（{{mid.hex}}），再过渡到底部的{{bottom.name}}（{{bottom.hex}}）。" }
+  - { id: headline,   covers: [text, layout, color],           text: "画面竖向约 {{text_height}} 的位置，居中放一行{{ink.name}}（{{ink.hex}}）的{{text_style}}“{{headline}}”{{headline_note}}，宽度约占画面 {{text_width}}。" }
+  - { id: glow,       covers: [light, color], when: glow,      text: "文字后面有一团柔和的{{mid.name}}光晕。" }
+  - { id: placement,  covers: [subject, frame],                text: "文字下方紧接{{subject}}，占画面下方约 {{subject_share}}，{{subject_placement}}。" }
+  - { id: detail,     covers: [subject],                       text: "{{subject_detail}}。" }
+  - { id: pose,       covers: [subject],                       text: "{{pose}}。" }
+  - { id: attire,     covers: [subject],                       text: "{{accessories}}。" }
+  - { id: tone,       covers: [color, texture],                text: "主体整体为哑光{{subject_hi.name}}（{{subject_hi.hex}}），褶皱和暗部是{{subject_lo.name}}（{{subject_lo.hex}}），{{material}}，下部与底部背景自然融合。" }
+  - { id: light,      covers: [light],                         text: "{{light}}。" }
+  - { id: clarity,    covers: [clarity],                       text: "{{clarity}}。" }
+  - { id: avoid,      covers: [avoid],                         text: "避免{{avoid}}。" }

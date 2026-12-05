@@ -1,0 +1,17 @@
+# 通用块库：每个块只回答一个问题。类型文件（types/）决定用哪些块、怎么写。
+version: 0.1.0
+groups: [外观系统, 空间系统, 内容, 环境, 约束]
+
+blocks:
+  medium:  { name: 媒介,   group: 外观系统, question: 这是什么类型的图像,       examples: [数字插画海报, 摄影, 3D 渲染, 界面, 像素画] }
+  style:   { name: 风格,   group: 外观系统, question: 看上去是什么美学,         examples: [粉彩渐变, 赛博朋克, 极简, 胶片, 国风] }
+  clarity: { name: 清晰度, group: 外观系统, question: 哪里清楚、哪里柔,         examples: [输出尺寸, 锐度层级, 焦点, 景深, 压缩感] }
+  texture: { name: 质感,   group: 外观系统, question: 表面摸上去是什么感觉,     examples: [哑光, 颗粒, 金属, 玻璃, 织物, 石膏] }
+  frame:   { name: 画幅,   group: 空间系统, question: 画面多大、怎么裁,         examples: [比例, 景别, 机位, 主体占比, 负空间] }
+  layout:  { name: 版式,   group: 空间系统, question: 文字和图形怎么排,         examples: [分区, 网格, 层级, 阅读路径], applies: 有文字或图形元素时 }
+  subject: { name: 主体,   group: 内容,     question: 画的是谁、在做什么,       examples: [身份, 姿态, 表情, 服装, 道具] }
+  scene:   { name: 场景,   group: 内容,     question: 在什么环境里,             examples: [背景, 前中后景, 遮挡], applies: 有明确场景时 }
+  text:    { name: 文字,   group: 内容,     question: 文字内容和样式,           examples: [内容, 字体类别, 字重, 位置], applies: 有文字时 }
+  light:   { name: 光线,   group: 环境,     question: 光从哪来、怎么落,         examples: [方向, 软硬, 冷暖, 投影] }
+  color:   { name: 色彩,   group: 环境,     question: 用了哪些颜色、各自什么角色, examples: [配色对象] }
+  avoid:   { name: 防线,   group: 约束,     question: 哪些地方容易跑偏,         examples: [只写当前图片会丢的结构] }

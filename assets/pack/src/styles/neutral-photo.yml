@@ -1,0 +1,10 @@
+# 风格：中性的写实摄影默认值，只作起点，不来自某张参考图。用到具体图时在参考条目里覆盖。
+name: neutral-photo
+status: example
+description: 中性写实摄影：自然皮肤纹理，单一主光，面部最清晰。
+medium_desc: 写实人像摄影
+style_desc: 自然、不过度修饰
+texture: 保留自然的皮肤纹理，没有塑料感
+light: 单一主光，明暗过渡柔和
+clarity: 面部最清晰，向画面边缘逐级柔化
+avoid: 画面变成插画感、皮肤被过度磨平、手部结构变形

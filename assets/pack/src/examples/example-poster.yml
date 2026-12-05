@@ -1,0 +1,20 @@
+# 合成示例，不来自某张参考图。用来测试海报类型能不能装下和佛像无关的主体。
+type: poster
+style: pastel-gradient
+palette: blue-peach
+status: example
+source: 合成示例，不来自某张参考图
+ratio: "1:2.00"
+size: "1080×2160"
+glow: false
+top_share: "45%"
+text_height: "50%"
+text_width: "62%"
+headline: keep it simple
+subject: 一只蜷着尾巴的猫的半身像
+subject_share: "46%"
+subject_placement: 头部位于水平中线，底部在画面下缘被裁切
+subject_detail: 猫闭着眼睛，耳朵向前，嘴角微微上扬
+pose: 前爪并拢搭在画面下缘
+accessories: 脖子上有一个细细的项圈
+material: 表面是细腻的哑光陶瓷质感，颗粒细腻，没有硬描边和金属反光

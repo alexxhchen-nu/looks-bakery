@@ -1,0 +1,23 @@
+{
+  "skill_name": "looks-bakery",
+  "cases": [
+    {"id": "t1", "query": "把这张图反推出来的结果存成一个参考，以后我想反复用这个风格", "should_trigger": true},
+    {"id": "t2", "query": "用我之前存的海报参考，换成蓝色配色再给我一份提示词", "should_trigger": true},
+    {"id": "t3", "query": "列出我库里有哪些已保存的风格参考", "should_trigger": true},
+    {"id": "t4", "query": "把 example-poster 的主体换成一只狗，其他保持不变，重新出提示词", "should_trigger": true},
+    {"id": "t5", "query": "帮我新增一套黑色加棕色的配色，保存到我的配色库里", "should_trigger": true},
+    {"id": "t6", "query": "删掉我库里那条旧的菩萨像参考", "should_trigger": true},
+    {"id": "t7", "query": "我想把粉彩渐变这种风格的质感和光线默认值改一下，应该改哪里", "should_trigger": true},
+    {"id": "t8", "query": "我有个人像参考，用同样的版式和光线换一个人物重新生成提示词", "should_trigger": true},
+    {"id": "t9", "query": "校验一下我保存的参考有没有写错字段", "should_trigger": true},
+    {"id": "n1", "query": "帮我写一个小猫坐在窗边的生图提示词", "should_trigger": false},
+    {"id": "n2", "query": "分析这张图的构图、配色和质感，把它反推成提示词", "should_trigger": false},
+    {"id": "n3", "query": "用这个提示词直接生成一张图", "should_trigger": false},
+    {"id": "n4", "query": "把这张照片的背景换成纯白色", "should_trigger": false},
+    {"id": "n5", "query": "给我的网站设计一套配色方案和字体", "should_trigger": false},
+    {"id": "n6", "query": "解释一下什么是互补色，为什么黄和紫搭配好看", "should_trigger": false},
+    {"id": "n7", "query": "把这段 YAML 配置改成 JSON 格式", "should_trigger": false},
+    {"id": "n8", "query": "整理我 Eagle 素材库里的标签", "should_trigger": false},
+    {"id": "n9", "query": "帮我把这份英文提示词翻译成中文", "should_trigger": false}
+  ]
+}

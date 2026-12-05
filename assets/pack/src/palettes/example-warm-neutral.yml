@@ -1,0 +1,8 @@
+# 人像配色的角色和海报不同：bg 背景、skin_tone 肤色、accent 点缀色、anchor 暗色锚点。
+# 这套是示例，用来测试人像类型，不来自某张参考图。
+name: example-warm-neutral
+status: example
+bg:        { name: 暖灰色,   hex: "#CFC6BB" }
+skin_tone: { name: 暖米色,   hex: "#E3BFA0" }
+accent:    { name: 砖红色,   hex: "#B5513A" }
+anchor:    { name: 深棕色,   hex: "#3B2A22" }

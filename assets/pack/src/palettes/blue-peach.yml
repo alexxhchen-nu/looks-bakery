@@ -1,0 +1,9 @@
+# 配色对象。规则：mid 比 top 浅；只有 ink 是最强的深浅对比；subject_hi 与 bottom 同色相，subject_lo 比它深一级。
+name: blue-peach
+status: used
+top       : { name: 粉蓝色, hex: "#7FA6D9" }
+mid       : { name: 淡奶油黄, hex: "#F2E6B0" }
+bottom    : { name: 蜜桃色, hex: "#F2B38F" }
+subject_hi: { name: 蜜桃色, hex: "#F2B38F" }
+subject_lo: { name: 杏棕色, hex: "#D98E6B" }
+ink       : { name: 深海军蓝, hex: "#1D2F5C" }

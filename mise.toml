@@ -1,0 +1,18 @@
+[tools]
+python = "3.12"
+
+[tasks.build]
+description = "把 assets/pack/src 的 YAML 编译成 dist/pack.json（需要 PyYAML，仅构建时）"
+run = "uv run --with pyyaml python scripts/build.py"
+
+[tasks.check]
+description = "构建产物是否最新，并校验内容包、个人库和标准结果"
+run = ["uv run --with pyyaml python scripts/build.py --check", "python scripts/validate.py --golden"]
+
+[tasks.test]
+description = "引擎回归测试"
+run = "uv run --with pyyaml python -m unittest discover tests"
+
+[tasks.render]
+description = "mise run render -- <参考id> [--palette 名] [--style 名]"
+run = "python scripts/render.py"

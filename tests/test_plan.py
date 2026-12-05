@@ -1,0 +1,253 @@
+"""受控写入（plan.py）的端到端测试。运行：python -m unittest discover tests
+
+每个测试用临时目录当个人库，检查的是磁盘上的真实文件，不只是函数返回值。
+"""
+import contextlib
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import kitlib  # noqa: E402
+import plan as planlib  # noqa: E402
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"fake-image-bytes"
+
+
+class PlanBase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        root = Path(self._tmp.name)
+        self.lib = root / "lib"
+        self.lib.mkdir()
+        self.work = root / "work"
+        self.work.mkdir()
+        self.img = self.work / "pic.png"
+        self.img.write_bytes(PNG)
+        self.pack = kitlib.load_pack()
+        self._n = 0
+
+    def ref_data(self, **kw):
+        d = dict(self.pack["refs"]["example-poster"])
+        d.update(kw)
+        return d
+
+    def make_plan(self, ops, lib=None):
+        lib = lib or self.lib
+        plan = planlib.create_plan({"operations": ops}, lib)
+        self._n += 1
+        path = self.work / f"plan-{self._n}.json"
+        path.write_bytes(planlib._json_bytes(plan))
+        return path, planlib.plan_digest(plan)
+
+    def apply(self, path, digest):
+        return planlib.apply_plan(path, digest, self.pack, self.lib)
+
+    def snapshot(self):
+        return {str(p.relative_to(self.lib)): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in sorted(self.lib.rglob("*")) if p.is_file()}
+
+
+class TestHappyPath(PlanBase):
+    def test_add_ref_with_image_end_to_end(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "mine", "data": self.ref_data(),
+                                        "image": str(self.img)}])
+        out = self.apply(path, digest)
+        self.assertIn("完成", out[0])
+        d = self.lib / "refs" / "mine"
+        self.assertEqual((d / "image.png").read_bytes(), PNG)
+        self.assertEqual(json.loads((d / "ref.json").read_text(encoding="utf-8"))["image"], "image.png")
+        self.assertEqual(kitlib.validate_library(self.pack, self.lib), [])
+        self.assertIn("keep it simple", kitlib.render("mine", library=self.lib))
+        state = json.loads(planlib.state_path_for(path).read_text(encoding="utf-8"))
+        self.assertEqual(state["ops"]["op-1"]["status"], "done")
+
+    def test_palette_and_ref_using_it_in_one_plan(self):
+        pal = dict(self.pack["palettes"]["blue-peach"], name="mine-pal")
+        path, digest = self.make_plan([
+            {"action": "add_palette", "name": "mine-pal", "data": pal},
+            {"action": "add_ref", "name": "r", "data": self.ref_data(palette="mine-pal")}])
+        self.apply(path, digest)
+        self.assertEqual(kitlib.validate_library(self.pack, self.lib), [])
+
+    def test_replace_backs_up_old_and_carries_image(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(),
+                                  "image": str(self.img)}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "replace_ref", "name": "x",
+                                  "data": self.ref_data(headline="changed", image="image.png")}])
+        self.apply(p2, d2)
+        self.assertIn("changed", kitlib.render("x", library=self.lib))
+        self.assertEqual((self.lib / "refs" / "x" / "image.png").read_bytes(), PNG)
+        olds = list((self.lib / ".trash").rglob("ref.json"))
+        self.assertEqual(len(olds), 1)
+        self.assertIn("keep it simple", olds[0].read_text(encoding="utf-8"))
+
+    def test_delete_moves_to_trash(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "delete_ref", "name": "x"}])
+        self.apply(p2, d2)
+        self.assertFalse((self.lib / "refs" / "x").exists())
+        self.assertEqual(len(list((self.lib / ".trash").rglob("ref.json"))), 1)
+
+    def test_cli_create_validate_apply(self):
+        req = self.work / "request.json"
+        req.write_text(json.dumps({"operations": [{"action": "add_ref", "name": "cli", "data": self.ref_data()}]}),
+                       encoding="utf-8")
+        plan_out = self.work / "cli-plan.json"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(planlib.main(["create", str(req), "--library", str(self.lib), "--out", str(plan_out)]), 0)
+            self.assertEqual(planlib.main(["validate", str(plan_out), "--library", str(self.lib)]), 0)
+        digest = planlib.plan_digest(json.loads(plan_out.read_text(encoding="utf-8")))
+        self.assertIn(digest, buf.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(planlib.main(["apply", str(plan_out), "--approved-digest", digest,
+                                           "--library", str(self.lib)]), 0)
+        self.assertTrue((self.lib / "refs" / "cli" / "ref.json").is_file())
+
+
+class TestGateRefusesWithoutWriting(PlanBase):
+    def assert_refused(self, fn, *needles):
+        before = self.snapshot()
+        with self.assertRaises(kitlib.KitError) as cm:
+            fn()
+        for n in needles:
+            self.assertIn(n, str(cm.exception))
+        self.assertEqual(self.snapshot(), before, "被拒绝的操作不能留下任何文件")
+
+    def test_wrong_digest(self):
+        path, _ = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        self.assert_refused(lambda: self.apply(path, "0" * 64), "不一致")
+
+    def test_plan_edited_after_approval(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        plan["operations"][0]["data"]["headline"] = "sneaky"
+        path.write_bytes(planlib._json_bytes(plan))
+        self.assert_refused(lambda: self.apply(path, digest), "不一致")
+
+    def test_invalid_data_is_rejected_before_any_write(self):
+        bad = self.ref_data(ratio=2.0)  # 数字，不是字符串
+        good = self.ref_data()
+        path, digest = self.make_plan([
+            {"action": "add_ref", "name": "good", "data": good},
+            {"action": "add_ref", "name": "bad", "data": bad}])
+        self.assert_refused(lambda: self.apply(path, digest), "ratio 必须是字符串")
+        self.assertFalse((self.lib / "refs" / "good").exists(), "有效操作也不能先写入")
+
+    def test_unknown_field_typo(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(subjct_share="1")}])
+        self.assert_refused(lambda: self.apply(path, digest), "subjct_share")
+
+    def test_stale_precondition(self):
+        stale, stale_digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        other, other_digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(headline="other")}])
+        self.apply(other, other_digest)
+        self.assert_refused(lambda: self.apply(stale, stale_digest), "当前状态和计划生成时不同")
+
+    def test_two_ops_on_same_target(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()},
+                                       {"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        self.assert_refused(lambda: self.apply(path, digest), "多个操作针对")
+
+    def test_deleting_palette_that_a_ref_uses(self):
+        pal = dict(self.pack["palettes"]["blue-peach"], name="p1")
+        p1, d1 = self.make_plan([{"action": "add_palette", "name": "p1", "data": pal},
+                                 {"action": "add_ref", "name": "r", "data": self.ref_data(palette="p1")}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "delete_palette", "name": "p1"}])
+        self.assert_refused(lambda: self.apply(p2, d2), "无法渲染")
+        self.assertTrue((self.lib / "palettes" / "p1.json").is_file())
+
+    def test_image_changed_after_plan(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(),
+                                        "image": str(self.img)}])
+        self.img.write_bytes(PNG + b"changed")
+        self.assert_refused(lambda: self.apply(path, digest), "被改动")
+
+    def test_plan_for_another_library(self):
+        other = Path(self._tmp.name) / "other"
+        other.mkdir()
+        path, digest = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}], lib=other)
+        self.assert_refused(lambda: self.apply(path, digest), "当前库是")
+
+    def test_bad_requests_fail_at_create(self):
+        for ops, needle in [
+            ([{"action": "rename_ref", "name": "x"}], "action"),
+            ([{"action": "add_ref", "name": "../evil", "data": {}}], "不合法"),
+            ([{"action": "delete_ref", "name": "x", "data": {}}], "删除操作"),
+            ([{"action": "add_ref", "name": "x", "data": {}, "image": str(self.work / "no.png")}], "不存在"),
+            ([{"action": "add_ref", "name": "x", "data": {}, "image": str(self.work / "a.txt")}], "不存在"),
+        ]:
+            with self.assertRaises(kitlib.KitError) as cm:
+                planlib.create_plan({"operations": ops}, self.lib)
+            self.assertIn(needle, str(cm.exception))
+
+    def test_validate_never_writes(self):
+        path, _ = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(), "image": str(self.img)}])
+        before = self.snapshot()
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        errs, report = planlib.validate_plan(plan, self.pack, self.lib)
+        self.assertEqual(errs, [])
+        self.assertTrue(report)
+        self.assertEqual(self.snapshot(), before)
+
+
+class TestResume(PlanBase):
+    def test_failed_op_resumes_without_repeating_done_ops(self):
+        path, digest = self.make_plan([
+            {"action": "add_ref", "name": "a", "data": self.ref_data()},
+            {"action": "add_ref", "name": "b", "data": self.ref_data(headline="second")}])
+        orig = planlib._execute_op
+        calls = []
+        failed_once = []
+
+        def flaky(op, library, d):
+            calls.append(op["id"])
+            if op["id"] == "op-2" and not failed_once:
+                failed_once.append(1)
+                raise OSError("磁盘错误")
+            return orig(op, library, d)
+
+        with mock.patch.object(planlib, "_execute_op", flaky):
+            with self.assertRaises(kitlib.KitError) as cm:
+                self.apply(path, digest)
+            self.assertIn("重新运行 apply", str(cm.exception))
+            state = json.loads(planlib.state_path_for(path).read_text(encoding="utf-8"))
+            self.assertEqual(state["ops"]["op-1"]["status"], "done")
+            self.assertEqual(state["ops"]["op-2"]["status"], "failed")
+            self.assertTrue((self.lib / "refs" / "a" / "ref.json").is_file())
+            self.assertFalse((self.lib / "refs" / "b").exists())
+            self.apply(path, digest)
+        self.assertEqual(calls, ["op-1", "op-2", "op-2"], "op-1 不能被重复执行")
+        self.assertTrue((self.lib / "refs" / "b" / "ref.json").is_file())
+        self.assertEqual(kitlib.validate_library(self.pack, self.lib), [])
+
+    def test_rerunning_a_finished_plan_is_a_noop(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "a", "data": self.ref_data()}])
+        self.apply(path, digest)
+        before = self.snapshot()
+        out = self.apply(path, digest)
+        self.assertIn("跳过", out[0])
+        self.assertEqual(self.snapshot(), before)
+
+    def test_tampered_result_blocks_resume(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "a", "data": self.ref_data()}])
+        self.apply(path, digest)
+        (self.lib / "refs" / "a" / "ref.json").write_text("{}", encoding="utf-8")
+        with self.assertRaises(kitlib.KitError) as cm:
+            self.apply(path, digest)
+        self.assertIn("不一致", str(cm.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

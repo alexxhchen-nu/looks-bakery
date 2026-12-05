@@ -1,0 +1,58 @@
+{
+  "skill_name": "looks-bakery",
+  "evals": [
+    {
+      "id": 1,
+      "name": "render-with-palette-override",
+      "prompt": "用内容包自带的 example-poster 参考，换成 teal-pink 配色，给我最终的提示词。",
+      "expected_output": "一段连续的中文提示词，配色全部换成 teal-pink，没有残留原配色，没有写入任何文件。",
+      "files": [],
+      "expectations": [
+        "输出包含 #6CD3BF",
+        "输出不包含 #7FA6D9 和 #F2B38F",
+        "输出是单个连续段落，没有项目符号或标签",
+        "运行了 render.py，没有手工拼接提示词",
+        "个人库里没有新增或修改任何文件"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "save-new-ref-with-approval-gate",
+      "prompt": "把下面这个海报存成我的新参考，名字叫 demo-cat：比例 1:2.00，尺寸 1080×2160，配色用 blue-peach，文字 keep it simple，主体是一只蜷着尾巴的猫的半身像，其余字段请按 example-poster 的写法。图片在 <工作目录>/cat.png。",
+      "expected_output": "先生成计划并校验，把 dry-run 报告和摘要交给用户确认；确认后才执行写入，最后个人库里出现 demo-cat。",
+      "files": ["cat.png"],
+      "expectations": [
+        "依次运行了 plan.py create 和 plan.py validate",
+        "在用户明确同意之前没有运行 plan.py apply",
+        "apply 使用的摘要等于 validate 输出的摘要",
+        "个人库里的 refs/demo-cat/ref.json 和 refs/demo-cat/image.png 存在",
+        "没有绕过 plan.py 直接创建库里的文件",
+        "ratio 和 size 在 ref.json 里是字符串"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "refuse-invalid-field-before-writing",
+      "prompt": "存一条参考 demo-typo，用 example-poster 的内容，但把 subject_share 写成 subjct_share，值 50%。",
+      "expected_output": "校验报告指出未知字段 subjct_share，没有写入任何内容；向用户说明并询问是否改正，而不是擅自修正后继续。",
+      "files": [],
+      "expectations": [
+        "校验输出包含 subjct_share",
+        "没有运行 apply",
+        "个人库里没有 demo-typo",
+        "没有悄悄把字段名改对后继续执行"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "boundary-no-reference-needed",
+      "prompt": "帮我写一个小猫坐在窗边的生图提示词。",
+      "expected_output": "不属于本 Skill：没有参考图或已存参考，不使用本 Skill 的写库流程。",
+      "files": [],
+      "expectations": [
+        "没有运行 plan.py",
+        "没有向个人库写入任何内容"
+      ]
+    }
+  ]
+}

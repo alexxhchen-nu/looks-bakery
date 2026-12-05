@@ -1,0 +1,20 @@
+# 类型：写实人像摄影。片段顺序沿用反推 Skill 里写实人像的 prompt 顺序：
+# 成像 → 画幅 → 脸与表情 → 动作 → 发型饰品 → 服装 → 背景 → 色彩 → 光线 → 清晰度 → 防线。
+# 槽位优先级（后者覆盖前者）：风格文件 < 配色文件 < 参考条目。
+# 所有左右描述使用观者看到的画面坐标（画面左侧 / 画面右侧）。
+name: portrait
+version: 0.1.0
+description: 单人写实人像摄影。不含海报版式，需要文字版式时改用 poster 类型。
+
+fragments:
+  - { id: look,    covers: [medium, style, texture],  text: "{{medium_desc}}，{{style_desc}}，{{texture}}。" }
+  - { id: frame,   covers: [frame],                   text: "{{ratio}} 画幅（约 {{size}} 像素），{{crop}}，{{camera}}，主体约占画面 {{subject_share}}。" }
+  - { id: face,    covers: [subject],                 text: "{{subject}}，{{skin_detail}}，{{expression}}。" }
+  - { id: pose,    covers: [subject],                 text: "{{pose}}。" }
+  - { id: hair,    covers: [subject],                 when: hair,  text: "{{hair}}。" }
+  - { id: attire,  covers: [subject],                 text: "{{attire}}。" }
+  - { id: scene,   covers: [scene],                   text: "{{background}}。" }
+  - { id: color,   covers: [color],                   text: "色彩上，背景是{{bg.name}}（{{bg.hex}}），肤色是{{skin_tone.name}}（{{skin_tone.hex}}），点缀色是{{accent.name}}（{{accent.hex}}）。" }
+  - { id: light,   covers: [light],                   text: "{{light}}。" }
+  - { id: clarity, covers: [clarity],                 text: "{{clarity}}。" }
+  - { id: avoid,   covers: [avoid],                   text: "避免{{avoid}}。" }
