@@ -1,6 +1,7 @@
 """把 assets/pack/src 里手写的 YAML 编译成 assets/pack/dist/pack.json。
 
 只有构建时需要 PyYAML；引擎运行时只读 JSON，只用标准库。
+源文件布局：kinds.yml（部件种类注册表）、blocks.yml（块库）、<种类>/*.yml（各种部件）、examples/*.yml（示例参考）。
 用法：
   python scripts/build.py          编译，先校验，通过才写入
   python scripts/build.py --check  不写入；dist 过期或不合规时退出码为 1
@@ -43,24 +44,40 @@ def load_yaml(path: Path):
         return yaml.load(path.read_text(encoding="utf-8"), Loader=StrictLoader)
     except yaml.YAMLError as e:
         raise kitlib.KitError(f"{path} 不是合法 YAML：{e}") from e
+    except FileNotFoundError as e:
+        raise kitlib.KitError(f"找不到 {path}") from e
 
 
 def collect(src: Path) -> dict:
-    pack: dict = {"spec_version": kitlib.SPEC_VERSION}
+    kinds_doc = load_yaml(src / "kinds.yml")
+    kinds = kinds_doc.get("kinds") if isinstance(kinds_doc, dict) else None
+    errs = kitlib.validate_kinds(kinds)
+    if errs:
+        raise kitlib.KitError(f"{src / 'kinds.yml'} 不合规：\n- " + "\n- ".join(errs))
     blocks = load_yaml(src / "blocks.yml")
     if not isinstance(blocks, dict):
         raise kitlib.KitError(f"{src / 'blocks.yml'} 必须是对象")
-    pack["blocks"] = blocks
-    for kind in ("types", "styles", "palettes", "examples"):
-        out = {}
-        for p in sorted((src / kind).glob("*.yml")):
+    pack: dict = {"spec_version": kitlib.SPEC_VERSION, "kinds": kinds, "blocks": blocks, "parts": {}, "refs": {}}
+    for kind in kinds:
+        parts = {}
+        d = src / kind
+        for p in sorted(d.glob("*.yml")) if d.is_dir() else []:
             data = load_yaml(p)
             if not isinstance(data, dict):
                 raise kitlib.KitError(f"{p} 必须是对象")
-            if kind != "examples" and data.get("name") != p.stem:
+            if data.get("name") != p.stem:
                 raise kitlib.KitError(f"{p} 的 name 是 {data.get('name')!r}，必须和文件名 {p.stem!r} 一致")
-            out[p.stem] = data
-        pack["refs" if kind == "examples" else kind] = out
+            parts[p.stem] = data
+        pack["parts"][kind] = parts
+    known_dirs = set(kinds) | {"examples"}
+    for d in sorted(x for x in src.iterdir() if x.is_dir() and x.name not in known_dirs):
+        raise kitlib.KitError(f"{d} 不对应任何已登记的部件种类；在 kinds.yml 里登记它，或删除这个目录")
+    ex = src / "examples"
+    for p in sorted(ex.glob("*.yml")) if ex.is_dir() else []:
+        data = load_yaml(p)
+        if not isinstance(data, dict):
+            raise kitlib.KitError(f"{p} 必须是对象")
+        pack["refs"][p.stem] = data
     return pack
 
 

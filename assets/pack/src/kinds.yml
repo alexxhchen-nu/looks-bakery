@@ -1,0 +1,37 @@
+# 部件种类注册表。引擎不认识任何具体种类，只认这里的登记。
+# 新增一种部件（比如字体）：在这里加一行，再建一个同名目录放它的 YAML 文件；不用改引擎代码。
+#
+# 字段：
+#   label      给人看的中文名，用在报错里
+#   ref_key    参考条目里用哪个字段指向它（也是命令行的 --<ref_key> 选项和计划里的 add_<ref_key> 动作）
+#   role       recipe = 食谱，决定提示词怎么拼，有且只能有一个
+#              values = 值的来源，按 order 从小到大合并进槽位，后面的覆盖前面的，参考条目最后覆盖
+#   validator  这一类文件怎么校验：
+#                fragments     片段列表（食谱用）
+#                flat_strings  所有值都是字符串
+#                color_roles   每个角色是 {name, hex}，hex 必须是 #RRGGBB
+#                named_items   每个值是字符串，或带字符串 name 的对象
+#   required   参考条目必须指定吗；false 时可以不写
+#   order      仅 values：合并顺序，数字越大优先级越高
+version: 1
+kinds:
+  types:
+    label: 类型
+    ref_key: type
+    role: recipe
+    validator: fragments
+    required: true
+  styles:
+    label: 风格
+    ref_key: style
+    role: values
+    validator: flat_strings
+    required: true
+    order: 10
+  palettes:
+    label: 配色
+    ref_key: palette
+    role: values
+    validator: color_roles
+    required: true
+    order: 20

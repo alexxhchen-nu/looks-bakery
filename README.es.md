@@ -93,7 +93,7 @@ Tus propias referencias e imágenes viven fuera de este repositorio, por defecto
 
 | | |
 | --- | --- |
-| Pruebas | 41 pasan (render, validación, escrituras con puerta, reanudación) |
+| Pruebas | 57 pasan (render, validación, escrituras con puerta, reanudación) |
 | Verificado en | Windows 11, Python 3.12 |
 | Otras plataformas | no verificadas |
 | Evaluaciones de activación y efectividad | escritas en `evals/`, aún no ejecutadas con un ejecutor aislado |
@@ -109,6 +109,18 @@ assets/pack/dist/     pack.json compilado (lo que lee el tiempo de ejecución)
 evals/                casos de activación, casos de efectividad, resultados de referencia
 tests/                pruebas de regresión
 ```
+
+## Ampliación
+
+Nada en el motor conoce pósteres, paletas ni fuentes. Todo lo que varía se registra como datos:
+
+| Para añadir | Qué hacer |
+| --- | --- |
+| Una categoría nueva (foto de producto, pantalla de interfaz, conjunto de iconos) | añade un archivo en `assets/pack/src/types/` |
+| Un tipo nuevo de pieza (por ejemplo, fuentes) | añade unas líneas a `assets/pack/src/kinds.yml` y una carpeta con el mismo nombre |
+| Un estilo, una paleta o una referencia | añade un archivo, o agrégalo a tu biblioteca con `plan.py` |
+
+Un tipo de pieza registrado obtiene automáticamente su opción `--<ref_key>` en `render.py` y una acción `add_<ref_key>` en `plan.py`.
 
 ## Desarrollo
 

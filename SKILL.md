@@ -2,7 +2,7 @@
 name: looks-bakery
 description: "把图片风格、配色、版式存成可复用的参考，并按块渲染生图提示词。当用户要保存反推结果、复用或更换已有风格和配色、按已存参考重新生成提示词时使用。不用于凭空写提示词、直接生图或反推图片。"
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # looks-bakery
@@ -32,7 +32,7 @@ metadata:
 | --- | --- |
 | 用已有参考出提示词，或换配色、换风格 | 渲染（只读） |
 | 保存新参考，改或删参考，新增配色 | 受控写入 |
-| 新增类型或风格 | 维护内容包 |
+| 新增类型、风格，或登记一种新的部件（例如字体） | 维护内容包 |
 
 ## 渲染（只读）
 
@@ -55,6 +55,8 @@ metadata:
 ## 维护内容包
 
 改 `assets/pack/src/` 下的 YAML，然后依次运行 `build.py`、`validate.py --golden`、`<python> -m unittest discover tests`。比例、百分比、尺寸一律加引号。只有确认标准结果的变化是有意的，才用 `--overwrite` 更新。
+
+新增一种部件不用改引擎：在 `assets/pack/src/kinds.yml` 登记一行（`ref_key`、校验器、合并顺序），再建一个同名目录放它的 YAML 文件。登记后，`--<ref_key>` 命令行选项和 `plan.py` 的 `add_<ref_key>` 动作会自动出现。新增类别（例如产品图）只需要在 `types/` 加一个文件。
 
 ## 阶段完成后的下一步
 
@@ -79,6 +81,6 @@ metadata:
 ## 资源
 
 - `scripts/`：`render.py`、`describe.py`、`validate.py`、`plan.py`、`build.py`，用法在各文件开头。
-- `assets/pack/src/`：内容包源文件；`assets/pack/dist/pack.json` 是构建产物。
+- `assets/pack/src/`：内容包源文件，`kinds.yml` 是部件种类注册表；`assets/pack/dist/pack.json` 是构建产物。
 - `evals/`：触发与效果测试，`evals/golden/` 是标准渲染结果。
 - `tests/`：回归测试。

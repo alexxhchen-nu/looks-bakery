@@ -41,7 +41,7 @@ class PlanBase(unittest.TestCase):
 
     def make_plan(self, ops, lib=None):
         lib = lib or self.lib
-        plan = planlib.create_plan({"operations": ops}, lib)
+        plan = planlib.create_plan({"operations": ops}, lib, self.pack)
         self._n += 1
         path = self.work / f"plan-{self._n}.json"
         path.write_bytes(planlib._json_bytes(plan))
@@ -70,7 +70,7 @@ class TestHappyPath(PlanBase):
         self.assertEqual(state["ops"]["op-1"]["status"], "done")
 
     def test_palette_and_ref_using_it_in_one_plan(self):
-        pal = dict(self.pack["palettes"]["blue-peach"], name="mine-pal")
+        pal = dict(self.pack["parts"]["palettes"]["blue-peach"], name="mine-pal")
         path, digest = self.make_plan([
             {"action": "add_palette", "name": "mine-pal", "data": pal},
             {"action": "add_ref", "name": "r", "data": self.ref_data(palette="mine-pal")}])
@@ -160,7 +160,7 @@ class TestGateRefusesWithoutWriting(PlanBase):
         self.assert_refused(lambda: self.apply(path, digest), "多个操作针对")
 
     def test_deleting_palette_that_a_ref_uses(self):
-        pal = dict(self.pack["palettes"]["blue-peach"], name="p1")
+        pal = dict(self.pack["parts"]["palettes"]["blue-peach"], name="p1")
         p1, d1 = self.make_plan([{"action": "add_palette", "name": "p1", "data": pal},
                                  {"action": "add_ref", "name": "r", "data": self.ref_data(palette="p1")}])
         self.apply(p1, d1)
@@ -189,7 +189,7 @@ class TestGateRefusesWithoutWriting(PlanBase):
             ([{"action": "add_ref", "name": "x", "data": {}, "image": str(self.work / "a.txt")}], "不存在"),
         ]:
             with self.assertRaises(kitlib.KitError) as cm:
-                planlib.create_plan({"operations": ops}, self.lib)
+                planlib.create_plan({"operations": ops}, self.lib, self.pack)
             self.assertIn(needle, str(cm.exception))
 
     def test_validate_never_writes(self):
@@ -211,12 +211,12 @@ class TestResume(PlanBase):
         calls = []
         failed_once = []
 
-        def flaky(op, library, d):
+        def flaky(op, library, d, pack):
             calls.append(op["id"])
             if op["id"] == "op-2" and not failed_once:
                 failed_once.append(1)
                 raise OSError("磁盘错误")
-            return orig(op, library, d)
+            return orig(op, library, d, pack)
 
         with mock.patch.object(planlib, "_execute_op", flaky):
             with self.assertRaises(kitlib.KitError) as cm:

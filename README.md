@@ -93,7 +93,7 @@ Your own references and images live outside this repository, by default in `~/lo
 
 | | |
 | --- | --- |
-| Tests | 41 pass (render, validation, gated writes, resume) |
+| Tests | 57 pass (render, validation, gated writes, resume) |
 | Verified on | Windows 11, Python 3.12 |
 | Other platforms | not verified |
 | Trigger and effectiveness evals | written in `evals/`, not yet run with an isolated executor |
@@ -109,6 +109,18 @@ assets/pack/dist/     built pack.json (what the runtime reads)
 evals/                trigger cases, effectiveness cases, golden outputs
 tests/                regression tests
 ```
+
+## Extending
+
+Nothing in the engine knows about posters, palettes or fonts. Everything that varies is registered as data:
+
+| To add | Do this |
+| --- | --- |
+| A new category (product shot, UI screen, icon set) | add one file to `assets/pack/src/types/` |
+| A new kind of part (for example fonts) | add a few lines to `assets/pack/src/kinds.yml` and a folder with the same name |
+| A style, a palette or a reference | add a file, or add it to your library with `plan.py` |
+
+A registered kind gets its `--<ref_key>` option in `render.py` and an `add_<ref_key>` action in `plan.py` automatically.
 
 ## Development
 

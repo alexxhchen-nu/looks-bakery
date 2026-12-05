@@ -1,6 +1,6 @@
 """受控写入个人库：生成计划 → 校验 / dry-run → 批准 → 执行 → 记录状态。运行时只用标准库。
 
-只有这个脚本会新增、覆盖、删除个人库里的参考和配色。渲染和校验只读。
+只有这个脚本会新增、覆盖、删除个人库里的参考和各种部件。渲染和校验只读。
 用法：
   python scripts/plan.py create 请求.json [--library 目录] [--out 计划.json]
   python scripts/plan.py validate 计划.json [--library 目录]        只读 dry-run，打印将发生的变化和计划摘要
@@ -11,7 +11,8 @@
      {"action": "add_ref", "name": "我的参考", "data": {...}, "image": "图片路径（可选）"},
      {"action": "replace_ref", "name": "已有参考", "data": {...}},
      {"action": "delete_ref", "name": "旧参考"},
-     {"action": "add_palette" | "replace_palette" | "delete_palette", "name": "...", "data": {...}}]}
+     {"action": "add_palette", "name": "...", "data": {...}}]}
+动作是 <add|replace|delete>_<对象>。对象是 ref，或 kinds.yml 里登记的任一种部件的 ref_key（例如 palette、style、type）。
 
 安全约定：
   - 覆盖和删除前，旧版本先移到 <库>/.trash/，不做永久删除。
@@ -36,19 +37,21 @@ import kitlib  # noqa: E402
 from kitlib import KitError  # noqa: E402
 
 SCHEMA_VERSION = 1
-ACTIONS = {"add_ref", "replace_ref", "delete_ref", "add_palette", "replace_palette", "delete_palette"}
+VERBS = ("add", "replace", "delete")
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 REQUEST_OP_KEYS = {"action", "name", "data", "image"}
 OP_KEYS = {"id", "action", "target", "data", "image", "preconditions"}
 
 
-def kind_of(action: str) -> str:
-    return "refs" if action.endswith("_ref") else "palettes"
-
-
-def verb_of(action: str) -> str:
-    return action.split("_")[0]
+def action_table(pack: dict) -> dict:
+    """动作名 -> (动词, 目标种类)。参考的目标种类是 "refs"，其余来自 kinds.yml。"""
+    table = {}
+    for verb in VERBS:
+        table[f"{verb}_ref"] = (verb, "refs")
+        for kind, spec in pack["kinds"].items():
+            table[f"{verb}_{spec['ref_key']}"] = (verb, kind)
+    return table
 
 
 def _json_bytes(obj) -> bytes:
@@ -68,7 +71,7 @@ def sha_file(p: Path) -> str:
 
 
 def target_path(lib: Path, kind: str, name: str) -> Path:
-    return lib / "refs" / name / "ref.json" if kind == "refs" else lib / "palettes" / f"{name}.json"
+    return lib / "refs" / name / "ref.json" if kind == "refs" else lib / kind / f"{name}.json"
 
 
 def target_sha(lib: Path, kind: str, name: str):
@@ -104,7 +107,8 @@ def _describe_image(src, where: str) -> dict:
     return {"source": str(p.resolve()), "sha256": sha_file(p), "dest": f"image{ext}"}
 
 
-def create_plan(request, library: Path) -> dict:
+def create_plan(request, library: Path, pack: dict) -> dict:
+    table = action_table(pack)
     ops_in = request.get("operations") if isinstance(request, dict) else None
     if not isinstance(ops_in, list) or not ops_in:
         raise KitError("请求必须包含非空的 operations 列表")
@@ -117,11 +121,11 @@ def create_plan(request, library: Path) -> dict:
         if extra:
             raise KitError(f"{where} 有未知字段：{sorted(extra)}")
         action = o.get("action")
-        if action not in ACTIONS:
-            raise KitError(f"{where}：action 必须是 {sorted(ACTIONS)} 之一，实际是 {action!r}")
+        if action not in table:
+            raise KitError(f"{where}：action 必须是 {sorted(table)} 之一，实际是 {action!r}")
         name = o.get("name")
         kitlib._check_id(name, where)
-        kind, verb = kind_of(action), verb_of(action)
+        verb, kind = table[action]
         op = {"id": f"op-{i}", "action": action, "target": {"kind": kind, "name": name},
               "data": None, "image": None, "preconditions": {"sha256": target_sha(library, kind, name)}}
         if verb == "delete":
@@ -146,17 +150,18 @@ def create_plan(request, library: Path) -> dict:
 
 # ---------------------------------------------------------------- 校验与 dry-run
 
-def _shape_errors(op, idx: int) -> list[str]:
+def _shape_errors(op, idx: int, table: dict) -> list[str]:
     where = f"第 {idx} 个操作"
     if not isinstance(op, dict) or set(op) != OP_KEYS:
         return [f"{where}：字段必须恰好是 {sorted(OP_KEYS)}"]
     errs = []
     if not isinstance(op["id"], str) or not op["id"]:
         errs.append(f"{where}：id 必须是非空字符串")
-    if op["action"] not in ACTIONS:
+    if op["action"] not in table:
         return errs + [f"{where}：action {op['action']!r} 不合法"]
+    verb, kind = table[op["action"]]
     t = op["target"]
-    if not isinstance(t, dict) or t.get("kind") != kind_of(op["action"]) or not isinstance(t.get("name"), str):
+    if not isinstance(t, dict) or t.get("kind") != kind or not isinstance(t.get("name"), str):
         return errs + [f"{where}：target 和 action 不匹配"]
     try:
         kitlib._check_id(t["name"], where)
@@ -165,7 +170,7 @@ def _shape_errors(op, idx: int) -> list[str]:
     pre = op["preconditions"]
     if not isinstance(pre, dict) or not (pre.get("sha256") is None or isinstance(pre.get("sha256"), str)):
         errs.append(f"{where}：preconditions.sha256 必须是字符串或 null")
-    if verb_of(op["action"]) == "delete":
+    if verb == "delete":
         if op["data"] is not None or op["image"] is not None:
             errs.append(f"{where}：删除操作不能带 data 或 image")
     elif not isinstance(op["data"], dict):
@@ -188,13 +193,14 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
     if not isinstance(ops, list) or not ops:
         return errs + ["operations 必须是非空列表"], report
 
+    table = action_table(pack)
     seen_ids: set = set()
     seen_targets: set = set()
-    overlay: dict = {"palettes": {}}
+    overlay: dict = {kind: {} for kind in pack["kinds"]}
     ref_after: dict = {}
     pending = []
     for idx, op in enumerate(ops, 1):
-        shape = _shape_errors(op, idx)
+        shape = _shape_errors(op, idx, table)
         if shape:
             errs += shape
             continue
@@ -212,9 +218,9 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
 
     for op in pending:
         oid, action = op["id"], op["action"]
-        kind, name = op["target"]["kind"], op["target"]["name"]
-        verb = verb_of(action)
-        label = "参考" if kind == "refs" else "配色"
+        verb, kind = table[action]
+        name = op["target"]["name"]
+        label = "参考" if kind == "refs" else pack["kinds"][kind]["label"]
         cur = target_sha(library, kind, name)
         if cur != op["preconditions"]["sha256"]:
             errs.append(f"{oid}：{label} {name} 的当前状态和计划生成时不同（计划已过期，请重新生成）")
@@ -228,10 +234,10 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
 
         if verb == "delete":
             report.append(f"{oid}：删除{label} {name}（移到 .trash，可恢复）")
-            if kind == "palettes":
-                overlay["palettes"][name] = None
-            else:
+            if kind == "refs":
                 ref_after[name] = None
+            else:
+                overlay[kind][name] = None
             continue
 
         data = op["data"]
@@ -254,12 +260,7 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
             elif verb == "add" or not (library / "refs" / name / declared).is_file():
                 errs.append(f"{oid}：声明了 image {declared!r}，但没有提供图片")
 
-        if kind == "palettes":
-            errs += [f"{oid}：{e}" for e in kitlib.validate_palette(name, data)]
-            overlay["palettes"][name] = data
-            report.append(f"{oid}：{'新增' if verb == 'add' else '覆盖'}配色 {name}"
-                          + ("（旧版本先备份到 .trash）" if verb == "replace" else ""))
-        else:
+        if kind == "refs":
             ref_after[name] = data
             line = f"{oid}：{'新增' if verb == 'add' else '覆盖'}参考 {name}"
             if img:
@@ -271,6 +272,11 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
                 if "image" in old and not data.get("image") and not img:
                     line += "；旧图片会随旧版本移到 .trash"
             report.append(line)
+        else:
+            errs += [f"{oid}：{e}" for e in kitlib.run_validator(pack, kind, name, data)]
+            overlay[kind][name] = data
+            report.append(f"{oid}：{'新增' if verb == 'add' else '覆盖'}{label} {name}"
+                          + ("（旧版本先备份到 .trash）" if verb == "replace" else ""))
 
     # 模拟计划完成后的状态，检查每个新数据能渲染、没有被误伤的参考
     for name, data in ref_after.items():
@@ -280,7 +286,7 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
             kitlib.render_ref(name, data, pack, library, overlay=overlay)
         except KitError as e:
             errs.append(str(e))
-    if overlay["palettes"]:
+    if any(overlay.values()):
         for rid in kitlib.list_refs(pack, library):
             if rid in ref_after:
                 continue
@@ -293,9 +299,9 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
 
 # ---------------------------------------------------------------- 执行
 
-def _execute_op(op: dict, library: Path, digest: str) -> dict:
-    kind, name = op["target"]["kind"], op["target"]["name"]
-    verb = verb_of(op["action"])
+def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
+    verb, kind = action_table(pack)[op["action"]]
+    name = op["target"]["name"]
     tag = f"{digest[:12]}-{op['id']}"
     trash = library / ".trash" / f"{tag}-{int(time.time() * 1000)}"
     if kind == "refs":
@@ -333,7 +339,7 @@ def _execute_op(op: dict, library: Path, digest: str) -> dict:
             shutil.rmtree(stage, ignore_errors=True)
         return {"output_sha256": sha_file(final / "ref.json"), "trash": str(trash) if used_trash else None}
 
-    final = library / "palettes" / f"{name}.json"
+    final = library / kind / f"{name}.json"
     if verb == "delete":
         trash.mkdir(parents=True)
         os.replace(final, trash / final.name)
@@ -358,9 +364,10 @@ def _execute_op(op: dict, library: Path, digest: str) -> dict:
     return {"output_sha256": sha_file(final), "trash": str(trash) if used_trash else None}
 
 
-def _output_ok(op: dict, entry: dict, library: Path) -> bool:
-    kind, name = op["target"]["kind"], op["target"]["name"]
-    if verb_of(op["action"]) == "delete":
+def _output_ok(op: dict, entry: dict, library: Path, pack: dict) -> bool:
+    verb, kind = action_table(pack)[op["action"]]
+    name = op["target"]["name"]
+    if verb == "delete":
         return not (library / "refs" / name).exists() if kind == "refs" else not target_path(library, kind, name).exists()
     p = target_path(library, kind, name)
     if not p.is_file() or sha_file(p) != entry.get("output_sha256"):
@@ -383,12 +390,12 @@ def load_state(path: Path, digest: str) -> dict:
     return state
 
 
-def verified_done(plan: dict, state: dict, library: Path) -> set:
+def verified_done(plan: dict, state: dict, library: Path, pack: dict) -> set:
     done = set()
     for op in plan["operations"]:
         entry = state["ops"].get(op["id"])
         if entry and entry.get("status") == "done":
-            if not _output_ok(op, entry, library):
+            if not _output_ok(op, entry, library, pack):
                 raise KitError(f"{op['id']} 记录为已完成，但库里的实际状态不一致，拒绝继续；请检查 {library}")
             done.add(op["id"])
     return done
@@ -402,7 +409,7 @@ def apply_plan(plan_path: Path, approved_digest: str, pack: dict, library: Path)
                        "请重新运行 validate，确认后用新摘要批准。未写入任何内容。")
     sp = state_path_for(plan_path)
     state = load_state(sp, digest)
-    done = verified_done(plan, state, library)
+    done = verified_done(plan, state, library, pack)
     errs, _ = validate_plan(plan, pack, library, done)
     if errs:
         raise KitError("计划校验未通过，未写入任何内容：\n- " + "\n- ".join(errs))
@@ -412,7 +419,7 @@ def apply_plan(plan_path: Path, approved_digest: str, pack: dict, library: Path)
             results.append(f"{op['id']}：此前已完成，跳过")
             continue
         try:
-            out = _execute_op(op, library, digest)
+            out = _execute_op(op, library, digest, pack)
         except Exception as e:
             state["ops"][op["id"]] = {"status": "failed", "error": f"{type(e).__name__}: {e}"}
             atomic_write(sp, _json_bytes(state))
@@ -446,7 +453,7 @@ def main(argv=None) -> int:
     try:
         pack = kitlib.load_pack()
         if args.cmd == "create":
-            plan = create_plan(kitlib.read_json(args.request), lib)
+            plan = create_plan(kitlib.read_json(args.request), lib, pack)
             digest = plan_digest(plan)
             out = args.out or lib / ".state" / "plans" / f"{digest[:12]}.json"
             data = _json_bytes(plan)
@@ -458,7 +465,7 @@ def main(argv=None) -> int:
         elif args.cmd == "validate":
             plan = kitlib.read_json(args.plan)
             digest = plan_digest(plan)
-            done = verified_done(plan, load_state(state_path_for(args.plan), digest), lib) \
+            done = verified_done(plan, load_state(state_path_for(args.plan), digest), lib, pack) \
                 if state_path_for(args.plan).exists() else set()
             errs, report = validate_plan(plan, pack, lib, done)
             print("\n".join(report))

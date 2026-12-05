@@ -53,7 +53,7 @@ class TestGolden(Base):
 
 class TestRender(Base):
     def test_palette_override_replaces_all_colors(self):
-        out = kitlib.render("example-poster", palette="teal-pink", library=self.lib)
+        out = kitlib.render("example-poster", overrides={"palette": "teal-pink"}, library=self.lib)
         self.assertIn("#6CD3BF", out)
         self.assertNotIn("#7FA6D9", out)
         self.assertNotIn("#F2B38F", out)
@@ -69,7 +69,7 @@ class TestRender(Base):
 
     def test_library_style_overrides_pack_style(self):
         (self.lib / "styles").mkdir()
-        style = dict(self.pack["styles"]["pastel-gradient"], texture="喷砂质感")
+        style = dict(self.pack["parts"]["styles"]["pastel-gradient"], texture="喷砂质感")
         (self.lib / "styles" / "pastel-gradient.json").write_text(json.dumps(style, ensure_ascii=False), encoding="utf-8")
         self.assertIn("喷砂质感", kitlib.render("example-poster", library=self.lib))
 
@@ -113,12 +113,12 @@ class TestRefChecks(Base):
 class TestPackChecks(Base):
     def test_unknown_block_in_covers(self):
         t = {"fragments": [{"id": "a", "covers": ["nope"], "text": "x"}]}
-        errs = kitlib.validate_type("t", t, self.pack["blocks"]["blocks"])
+        errs = kitlib.validate_fragments("类型", "t", t, self.pack["blocks"]["blocks"])
         self.assertTrue(any("nope" in e for e in errs))
 
     def test_duplicate_fragment_id(self):
         f = {"id": "a", "covers": ["medium"], "text": "x"}
-        errs = kitlib.validate_type("t", {"fragments": [f, dict(f)]}, self.pack["blocks"]["blocks"])
+        errs = kitlib.validate_fragments("类型", "t", {"fragments": [f, dict(f)]}, self.pack["blocks"]["blocks"])
         self.assertTrue(any("id 重复" in e for e in errs))
 
     def test_bad_hex_in_library_palette(self):
