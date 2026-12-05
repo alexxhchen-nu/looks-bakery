@@ -77,3 +77,19 @@ Principle: seed from existing sources instead of writing vocabulary from scratch
 1. `wallpaper-clock-safe`: calm upper area, subject in the lower part. Existing poster becomes this. 9:16.
 2. `centered-hero`: one subject centered with margin all around. 1:1 / 4:5. Not a poster.
 3. `split-two-panel`: left/right or top/bottom. 16:9 cover, UI hero.
+
+## What real repos and files do (2026-12-05, second pass)
+
+Found with TinyFish search, then read in full.
+
+| Source | What it shows | What we took |
+|---|---|---|
+| [OpenPresentation layouts](https://openpresentation.org/docs/reference/layout-templates) (open format, 38 built-in layouts) | A layout is one ordered list of named regions in reading order, with `direction` (row or column), relative `size` (2 and 1 = two thirds and one third), nested splits up to three levels, and per-region rules (what it accepts, anchor, bleed). Standard names: main, lead, aside, media, first, second, third. | Idea only, see issue "Describe layouts as nested splits": relative sizes can never overlap and are easy to write. We keep bbox as the stored form because it also covers a subject over a background. |
+| [buzzalicious template engine](https://github.com/saragibby/buzzalicious/blob/main/docs/05-template-engine.md) | A template is slots + layout + metadata. One layout serves four ratios through scaled sizes. Safe areas are layered: platform default, then template, then per-ratio override. | Idea only, see issue "Safe areas as their own layer". Our wallpaper "calm top" is really a safe area for the lock-screen clock. |
+| [GPT Image Hub: 132 split-screen templates](https://gptimagehub.com/library/tag/split-screen) | Common wording: how many panels, how they divide ("exactly 2 equal panels", "50/50", "left 60% / right 40%"), the divider ("thin vertical divider", "clean horizontal seam", "no borders or dividers"), the content of each panel, then the relation between panels ("same subject, same pose, same angle", before/after, photo vs illustration). Ratios are stated (3:4, 16:9, 9:16, 1:1). | The `split-two-panel` layout follows this order: divide, each panel, relation. |
+| [naqibUVa/poster-design](https://github.com/naqibUVa/poster-design) | Editor where any block splits into rows or columns, each child with a ratio. | Same nested-split idea as OpenPresentation. |
+
+## Done from this pass
+
+- `split-two-panel` layout (left/right by default, top/bottom or 60/40 by overriding the regions). Ratios: 16:9, 3:2, 4:3, 1:1, 3:4, 9:16.
+- Regions now also give plain-language positions (`place`: "画面左侧", "画面上半部分", "画面左上角") and area share (`area`).

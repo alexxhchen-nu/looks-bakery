@@ -21,7 +21,7 @@ You describe an image look once (its colours, style, and where things sit). The 
 
 ## What works today
 
-- Save a reference, change its colours or subject, get the prompt. Layouts exist for a **phone wallpaper** (calm top, subject below) and a **centered hero** (one subject in the middle, no text, for products, avatars and mascots).
+- Save a reference, change its colours or subject, get the prompt. Layouts exist for a **phone wallpaper** (calm top, subject below), a **centered hero** (one subject in the middle, no text, for products, avatars and mascots) and a **split two-panel** (two areas, side by side or top and bottom, for before/after and photo-vs-drawing).
 - Each layout says which picture shapes it suits and refuses others.
 - Restore anything from the trash through the same safe-save steps.
 - Automatic checks run on Windows, Mac and Linux. All pass.
@@ -30,7 +30,6 @@ You describe an image look once (its colours, style, and where things sit). The 
 
 | What | Issue |
 |---|---|
-| A **split two-panel** layout (two areas side by side) | #19 |
 | Pick more first layouts from your own reference images | #14 |
 | More layouts later: product flat lay, portrait with empty space | #20 |
 
@@ -42,6 +41,8 @@ You describe an image look once (its colours, style, and where things sit). The 
 | Output the box format that Ideogram and FLUX 3 understand | #13 |
 | Reuse existing style and colour collections where they fit (only if they fit) | #18 |
 | Lighting and camera as swappable parts | #25 |
+| Describe layouts as nested splits (OpenPresentation-style) | #28 |
+| Safe areas (for example the lock-screen clock zone) as their own layer | #29 |
 | Check we cover "mood" and "details" | #24 |
 | Pull sample images from Raindrop and Eagle (deferred on purpose) | #15 |
 

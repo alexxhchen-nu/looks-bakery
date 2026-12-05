@@ -722,6 +722,112 @@
           "top_share": "{{region.calm.height}}"
         },
         "version": "0.1.0"
+      },
+      "split-two-panel": {
+        "description": "画面分成两块，可以左右分或上下分，默认左右各一半。适合前后对比、照片对插画、并排封面。没有统一的主体和文字版式。",
+        "fragments": [
+          {
+            "covers": [
+              "medium",
+              "style",
+              "texture"
+            ],
+            "id": "look",
+            "text": "{{medium_desc}}，{{style_desc}}，{{texture}}。"
+          },
+          {
+            "covers": [
+              "frame",
+              "layout"
+            ],
+            "id": "split",
+            "text": "{{ratio}} 画幅（约 {{size}} 像素），画面分成两块：{{region.panel_a.place}}约占 {{region.panel_a.area}}，{{region.panel_b.place}}约占 {{region.panel_b.area}}，两块之间用{{divider}}分开。"
+          },
+          {
+            "covers": [
+              "subject",
+              "layout"
+            ],
+            "id": "panel_a",
+            "text": "{{region.panel_a.place}}：{{panel_a}}。"
+          },
+          {
+            "covers": [
+              "subject",
+              "layout"
+            ],
+            "id": "panel_b",
+            "text": "{{region.panel_b.place}}：{{panel_b}}。"
+          },
+          {
+            "covers": [
+              "subject"
+            ],
+            "id": "relation",
+            "text": "{{relation}}。"
+          },
+          {
+            "covers": [
+              "color"
+            ],
+            "id": "color",
+            "text": "整体配色以{{bg.name}}（{{bg.hex}}）为底，点缀色是{{accent.name}}（{{accent.hex}}）。"
+          },
+          {
+            "covers": [
+              "light"
+            ],
+            "id": "light",
+            "text": "{{light}}。"
+          },
+          {
+            "covers": [
+              "clarity"
+            ],
+            "id": "clarity",
+            "text": "{{clarity}}。"
+          },
+          {
+            "covers": [
+              "avoid"
+            ],
+            "id": "avoid",
+            "text": "避免{{avoid}}。"
+          }
+        ],
+        "name": "split-two-panel",
+        "ratios": [
+          "16:9",
+          "3:2",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "regions": {
+          "panel_a": {
+            "bbox": [
+              0,
+              0,
+              1000,
+              500
+            ],
+            "role": "panel"
+          },
+          "panel_b": {
+            "bbox": [
+              0,
+              500,
+              1000,
+              1000
+            ],
+            "role": "panel"
+          }
+        },
+        "slot_defaults": {
+          "divider": "一条细而干净的分隔线"
+        },
+        "version": "0.1.0"
       }
     }
   },
@@ -773,6 +879,18 @@
       "subject_detail": "猫闭着眼睛，耳朵向前，嘴角微微上扬",
       "subject_placement": "头部位于水平中线，底部在画面下缘被裁切",
       "type": "poster"
+    },
+    "example-split": {
+      "palette": "example-warm-neutral",
+      "panel_a": "一只白色陶瓷马克杯的棚拍照片，把手朝向画面右侧，哑光釉面",
+      "panel_b": "同一只马克杯的手绘线稿设计图，保持同样的角度和位置，只有细黑线条和少量尺寸标注",
+      "ratio": "16:9",
+      "relation": "两块画面里是同一只马克杯、同一视角、同样大小，左边是真实照片，右边是线稿，轮廓对齐",
+      "size": "2400×1350",
+      "source": "合成示例，不来自某张参考图",
+      "status": "example",
+      "style": "clean-studio",
+      "type": "split-two-panel"
     }
   },
   "spec_version": 2

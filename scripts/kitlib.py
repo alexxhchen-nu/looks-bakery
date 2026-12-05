@@ -239,8 +239,27 @@ def merge_regions(base, over) -> dict:
     return out
 
 
+def place_words(bbox) -> str:
+    """把区域的位置说成人话：整个画面、画面左侧、画面上半部分、画面左上角……"""
+    y0, x0, y1, x1 = bbox
+    full_h, full_v = (x1 - x0) >= 800, (y1 - y0) >= 800
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    h = None if full_h else ("左" if cx < 400 else "右" if cx > 600 else "中")
+    v = None if full_v else ("上" if cy < 400 else "下" if cy > 600 else "中")
+    if h is None and v is None:
+        return "整个画面"
+    if v is None:
+        return {"左": "画面左侧", "右": "画面右侧", "中": "画面中间一列"}[h]
+    if h is None:
+        return {"上": "画面上半部分", "下": "画面下半部分", "中": "画面中间一带"}[v]
+    if h == "中" and v == "中":
+        return "画面中央"
+    return f"画面{h}{v}角" if "中" not in (h, v) else f"画面{v if h == '中' else h}侧中部"
+
+
 def region_values(regions: dict) -> dict:
-    """每个区域派生出可以写进文字的百分比：height、width、top、bottom、left、right、cx、cy。"""
+    """每个区域派生出可以写进文字的值：height、width、top、bottom、left、right、cx、cy（百分比）、
+    area（占整个画面的面积百分比）、place（位置说成人话）。"""
     def pct(v):
         return f"{round(v / 10)}%"
     out = {}
@@ -248,7 +267,8 @@ def region_values(regions: dict) -> dict:
         y0, x0, y1, x1 = r["bbox"]
         out[rid] = {"role": r["role"], "height": pct(y1 - y0), "width": pct(x1 - x0), "top": pct(y0),
                     "bottom": pct(y1), "left": pct(x0), "right": pct(x1), "cx": pct((x0 + x1) / 2),
-                    "cy": pct((y0 + y1) / 2)}
+                    "cy": pct((y0 + y1) / 2), "area": f"{round((y1 - y0) * (x1 - x0) / 10000)}%",
+                    "place": place_words(r["bbox"])}
     return out
 
 

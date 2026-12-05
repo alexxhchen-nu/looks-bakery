@@ -137,5 +137,51 @@ class TestCenteredHero(LayoutBase):
         self.assertIn("calm", str(cm.exception))
 
 
+class TestPlaceWords(unittest.TestCase):
+    def test_plain_language_positions(self):
+        cases = {
+            (0, 0, 1000, 500): "画面左侧", (0, 500, 1000, 1000): "画面右侧",
+            (0, 0, 500, 1000): "画面上半部分", (500, 0, 1000, 1000): "画面下半部分",
+            (0, 0, 500, 500): "画面左上角", (500, 500, 1000, 1000): "画面右下角",
+            (250, 250, 750, 750): "画面中央", (0, 0, 1000, 1000): "整个画面",
+            (300, 0, 700, 1000): "画面中间一带",
+        }
+        for bb, words in cases.items():
+            self.assertEqual(kitlib.place_words(list(bb)), words, bb)
+
+
+class TestSplitTwoPanel(LayoutBase):
+    """第三个版式：分成两块。默认左右，用区域覆盖改成上下或 60/40。"""
+
+    def split(self, **kw):
+        r = copy.deepcopy(self.pack["refs"]["example-split"])
+        r.update(kw)
+        return kitlib.render_ref("t", r, self.pack, self.lib)
+
+    def test_default_is_left_right_half_and_half(self):
+        out = self.split()
+        self.assertIn("画面左侧约占 50%，画面右侧约占 50%", out)
+        self.assertIn("画面左侧：一只白色陶瓷马克杯", out)
+        self.assertIn("画面右侧：同一只马克杯", out)
+
+    def test_top_bottom_override(self):
+        out = self.split(ratio="3:4", regions={"panel_a": {"bbox": [0, 0, 500, 1000]},
+                                               "panel_b": {"bbox": [500, 0, 1000, 1000]}})
+        self.assertIn("画面上半部分约占 50%，画面下半部分约占 50%", out)
+
+    def test_sixty_forty_override(self):
+        out = self.split(regions={"panel_a": {"bbox": [0, 0, 1000, 600]}, "panel_b": {"bbox": [0, 600, 1000, 1000]}})
+        self.assertIn("约占 60%", out)
+        self.assertIn("约占 40%", out)
+
+    def test_divider_can_be_changed_or_removed_by_wording(self):
+        self.assertIn("没有分隔线、两块直接相接", self.split(divider="没有分隔线、两块直接相接"))
+
+    def test_unsupported_ratio_refused(self):
+        with self.assertRaises(kitlib.KitError) as cm:
+            self.split(ratio="21:9")
+        self.assertIn("不在这个版式支持的比例内", str(cm.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
