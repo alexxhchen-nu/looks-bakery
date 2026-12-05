@@ -93,3 +93,12 @@ Found with TinyFish search, then read in full.
 
 - `split-two-panel` layout (left/right by default, top/bottom or 60/40 by overriding the regions). Ratios: 16:9, 3:2, 4:3, 1:1, 3:4, 9:16.
 - Regions now also give plain-language positions (`place`: "画面左侧", "画面上半部分", "画面左上角") and area share (`area`).
+
+## Personal and non-commercial picture types (2026-12-05)
+
+| Kind | What the sources show |
+|---|---|
+| Character design sheet | Same character in several fixed views side by side: front, three-quarter, side, back; flat background, even light, no text. Prompt files exist in MengTo/Skills (`character-turnaround-sheet`), vargHQ/skills (`varg-character-design`) and several prompt libraries. |
+| Comic or manga page | Panel grids: 6-panel (2x3, the common page), 9-panel (3x3, slow scenes), manga 3-row pages, rows of tall panels. A template site lists 23 layouts. |
+| Landscape or scene | Three layers: foreground, middle ground, background; framing elements help when the subject is far away. |
+| Framed art | Tarot-card style frames and album covers: a border or frame around a central image plus a title area. |

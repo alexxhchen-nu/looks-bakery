@@ -32,6 +32,7 @@ You describe an image look once (its colours, style, and where things sit). The 
 |---|---|
 | Pick more first layouts from your own reference images | #14 |
 | More layouts later: product flat lay, portrait with empty space | #20 |
+| Layouts for personal pictures: character sheet, comic page, landscape, framed art | #30 |
 
 ## Ideas, waiting on a decision or your input
 
