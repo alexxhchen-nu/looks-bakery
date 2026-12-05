@@ -2,7 +2,7 @@
 name: looks-bakery
 description: "把图片风格、配色、版式存成可复用的参考，并按块渲染生图提示词。当用户要保存反推结果、复用或更换已有风格和配色、按已存参考重新生成提示词时使用。不用于凭空写提示词、直接生图或反推图片。"
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # looks-bakery
