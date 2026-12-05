@@ -274,6 +274,74 @@ class TestResume(PlanBase):
             self.apply(p2, d2)
 
 
+class TestRestore(PlanBase):
+    def trash_entry_for(self, name):
+        found = [e for e in planlib.trash_entries(self.lib) if e["name"] == name]
+        self.assertTrue(found, planlib.trash_entries(self.lib))
+        return found[-1]["entry"]
+
+    def test_restore_deleted_ref_with_image(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(), "image": str(self.img)}])
+        self.apply(p1, d1)
+        original = (self.lib / "refs" / "x" / "ref.json").read_bytes()
+        p2, d2 = self.make_plan([{"action": "delete_ref", "name": "x"}])
+        self.apply(p2, d2)
+        entry = self.trash_entry_for("x")
+        p3, d3 = self.make_plan([{"action": "restore_ref", "name": "x", "from": entry}])
+        self.apply(p3, d3)
+        self.assertEqual((self.lib / "refs" / "x" / "ref.json").read_bytes(), original)
+        self.assertEqual((self.lib / "refs" / "x" / "image.png").read_bytes(), PNG)
+        self.assertTrue((self.lib / ".trash" / entry / "x" / "ref.json").is_file(), "备份必须保留")
+
+    def test_restore_over_existing_backs_up_current(self):
+        p1, d1 = self.make_plan([{"action": "add_palette", "name": "p", "data": dict(self.pack["parts"]["palettes"][
+            next(iter(self.pack["parts"]["palettes"]))])}])
+        self.apply(p1, d1)
+        old = (self.lib / "palettes" / "p.json").read_bytes()
+        changed = json.loads(old)
+        changed["bottom"]["hex"] = "#7B4B34"
+        p2, d2 = self.make_plan([{"action": "replace_palette", "name": "p", "data": changed}])
+        self.apply(p2, d2)
+        entry = self.trash_entry_for("p")
+        p3, d3 = self.make_plan([{"action": "restore_palette", "name": "p", "from": entry}])
+        self.apply(p3, d3)
+        self.assertEqual((self.lib / "palettes" / "p.json").read_bytes(), old)
+        self.assertEqual(sum(1 for e in planlib.trash_entries(self.lib) if e["name"] == "p"), 2)
+
+    def test_restore_rejects_bad_sources(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data()}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "delete_ref", "name": "x"}])
+        self.apply(p2, d2)
+        entry = self.trash_entry_for("x")
+        for bad in ("../x", "nope", ".meta.json", "", None):
+            with self.assertRaises(kitlib.KitError, msg=repr(bad)):
+                planlib.create_plan({"operations": [{"action": "restore_ref", "name": "x", "from": bad}]},
+                                    self.lib, self.pack)
+        with self.assertRaises(kitlib.KitError):  # 名字和备份不符
+            planlib.create_plan({"operations": [{"action": "restore_ref", "name": "y", "from": entry}]},
+                                self.lib, self.pack)
+        with self.assertRaises(kitlib.KitError):  # 恢复不能带 data
+            planlib.create_plan({"operations": [{"action": "restore_ref", "name": "x", "from": entry,
+                                                 "data": {}}]}, self.lib, self.pack)
+        with self.assertRaises(kitlib.KitError):  # 只有恢复能带 from
+            planlib.create_plan({"operations": [{"action": "delete_ref", "name": "x", "from": entry}]},
+                                self.lib, self.pack)
+
+    def test_tampered_backup_after_approval_is_refused(self):
+        p1, d1 = self.make_plan([{"action": "add_ref", "name": "x", "data": self.ref_data(), "image": str(self.img)}])
+        self.apply(p1, d1)
+        p2, d2 = self.make_plan([{"action": "delete_ref", "name": "x"}])
+        self.apply(p2, d2)
+        entry = self.trash_entry_for("x")
+        p3, d3 = self.make_plan([{"action": "restore_ref", "name": "x", "from": entry}])
+        (self.lib / ".trash" / entry / "x" / "image.png").write_bytes(b"swapped")
+        before = self.snapshot()
+        with self.assertRaises(kitlib.KitError):
+            self.apply(p3, d3)
+        self.assertEqual(self.snapshot(), before)
+
+
 class TestHostileInput(PlanBase):
     def test_hand_edited_op_id_cannot_escape_library(self):
         victim = Path(self._tmp.name) / "victim"

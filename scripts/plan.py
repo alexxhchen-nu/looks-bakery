@@ -5,14 +5,17 @@
   python scripts/plan.py create 请求.json [--library 目录] [--out 计划.json]
   python scripts/plan.py validate 计划.json [--library 目录]        只读 dry-run，打印将发生的变化和计划摘要
   python scripts/plan.py apply 计划.json --approved-digest 摘要 [--library 目录]
+  python scripts/plan.py trash [--library 目录]                       只读，列出 .trash 里可恢复的备份
 
 请求文件：
   {"operations": [
      {"action": "add_ref", "name": "我的参考", "data": {...}, "image": "图片路径（可选）"},
      {"action": "replace_ref", "name": "已有参考", "data": {...}},
      {"action": "delete_ref", "name": "旧参考"},
-     {"action": "add_palette", "name": "...", "data": {...}}]}
-动作是 <add|replace|delete>_<对象>。对象是 ref，或 kinds.yml 里登记的任一种部件的 ref_key（例如 palette、style、type）。
+     {"action": "add_palette", "name": "...", "data": {...}},
+     {"action": "restore_ref", "name": "旧参考", "from": "<.trash 条目名，用 trash 命令列出>"}]}
+动作是 <add|replace|delete|restore>_<对象>。对象是 ref，或 kinds.yml 里登记的任一种部件的 ref_key（例如 palette、style、type）。
+restore 把备份复制回库（备份保留不动）；目标已存在时，现有版本先移到 .trash。恢复的内容写进计划，所以批准的摘要覆盖它。
 
 安全约定：
   - 覆盖和删除前，旧版本先移到 <库>/.trash/，不做永久删除。
@@ -37,10 +40,10 @@ import kitlib  # noqa: E402
 from kitlib import KitError  # noqa: E402
 
 SCHEMA_VERSION = 1
-VERBS = ("add", "replace", "delete")
+VERBS = ("add", "replace", "delete", "restore")
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
-REQUEST_OP_KEYS = {"action", "name", "data", "image"}
+REQUEST_OP_KEYS = {"action", "name", "data", "image", "from"}
 OP_KEYS = {"id", "action", "target", "data", "image", "preconditions"}
 
 
@@ -119,6 +122,47 @@ def _describe_image(src, where: str) -> dict:
     return {"source": str(p.resolve()), "sha256": sha_file(p), "dest": f"image{ext}"}
 
 
+def trash_entries(library: Path) -> list[dict]:
+    """.trash 里的备份条目，旧的在前。只读。"""
+    root = library / ".trash"
+    out = []
+    if root.is_dir():
+        for d in sorted((x for x in root.iterdir() if x.is_dir()), key=lambda x: (x.stat().st_mtime, x.name)):
+            mp = d / ".meta.json"
+            meta = kitlib.read_json(mp) if mp.is_file() else {}
+            out.append({"entry": d.name, "kind": meta.get("kind"), "name": meta.get("name"),
+                        "files": sorted(p.name for p in d.iterdir() if p.name != ".meta.json")})
+    return out
+
+
+def _fill_restore(op: dict, entry, library: Path, kind: str, name: str, where: str) -> None:
+    """恢复操作：内容和图片都从 .trash 备份里读出来，写进计划，所以批准的摘要覆盖了将要恢复的全部内容。"""
+    if not isinstance(entry, str) or not entry or entry != Path(entry).name or entry.startswith("."):
+        raise KitError(f"{where}：from 必须是 .trash 里的备份条目名（用 plan.py trash 列出）")
+    d = _inside(library, library / ".trash" / entry)
+    if not d.is_dir():
+        raise KitError(f"{where}：找不到备份 {entry!r}（用 plan.py trash 列出）")
+    mp = d / ".meta.json"
+    if mp.is_file():
+        meta = kitlib.read_json(mp)
+        if meta.get("kind") != kind or meta.get("name") != name:
+            raise KitError(f"{where}：备份 {entry} 保存的是 {meta.get('kind')}/{meta.get('name')}，"
+                           f"和要恢复的 {kind}/{name} 不符")
+    src = d / name / "ref.json" if kind == "refs" else d / f"{name}.json"
+    if not src.is_file():
+        raise KitError(f"{where}：备份 {entry} 里没有 {name}")
+    data = kitlib.read_json(src)
+    if not isinstance(data, dict):
+        raise KitError(f"{where}：备份里的内容不是对象")
+    op["data"] = data
+    if kind == "refs" and data.get("image"):
+        img = d / name / str(data["image"])
+        if not img.is_file():
+            raise KitError(f"{where}：备份里缺少图片 {data['image']!r}")
+        op["image"] = _describe_image(str(img), where)
+        op["data"]["image"] = op["image"]["dest"]
+
+
 def create_plan(request, library: Path, pack: dict) -> dict:
     table = action_table(pack)
     ops_in = request.get("operations") if isinstance(request, dict) else None
@@ -140,7 +184,13 @@ def create_plan(request, library: Path, pack: dict) -> dict:
         verb, kind = table[action]
         op = {"id": f"op-{i}", "action": action, "target": {"kind": kind, "name": name},
               "data": None, "image": None, "preconditions": {"sha256": target_sha(library, kind, name)}}
-        if verb == "delete":
+        if "from" in o and verb != "restore":
+            raise KitError(f"{where}：只有恢复操作可以带 from")
+        if verb == "restore":
+            if "data" in o or "image" in o:
+                raise KitError(f"{where}：恢复操作不能带 data 或 image，内容来自 .trash 里的备份")
+            _fill_restore(op, o.get("from"), library, kind, name, where)
+        elif verb == "delete":
             if "data" in o or "image" in o:
                 raise KitError(f"{where}：删除操作不能带 data 或 image")
         else:
@@ -283,23 +333,24 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
             elif verb == "add" or not (library / "refs" / name / declared).is_file():
                 errs.append(f"{oid}：声明了 image {declared!r}，但没有提供图片")
 
+        word = {"add": "新增", "restore": "从备份恢复", "replace": "覆盖"}[verb]
+        overwrites = verb == "replace" or (verb == "restore" and cur is not None)
         if kind == "refs":
             ref_after[name] = data
-            line = f"{oid}：{'新增' if verb == 'add' else '覆盖'}参考 {name}"
+            line = f"{oid}：{word}参考 {name}"
             if img:
                 line += f"，复制图片 {img['dest']}"
-            if verb == "replace":
+            if overwrites:
                 old = kitlib.read_json(target_path(library, kind, name))
                 changed = sorted(k for k in set(old) | set(data) if old.get(k) != data.get(k))
-                line += f"（旧版本先备份到 .trash；变化的字段：{', '.join(changed) or '无'}）"
+                line += f"（现有版本先备份到 .trash；变化的字段：{', '.join(changed) or '无'}）"
                 if "image" in old and not data.get("image") and not img:
                     line += "；旧图片会随旧版本移到 .trash"
             report.append(line)
         else:
             errs += [f"{oid}：{e}" for e in kitlib.run_validator(pack, kind, name, data)]
             overlay[kind][name] = data
-            report.append(f"{oid}：{'新增' if verb == 'add' else '覆盖'}{label} {name}"
-                          + ("（旧版本先备份到 .trash）" if verb == "replace" else ""))
+            report.append(f"{oid}：{word}{label} {name}" + ("（现有版本先备份到 .trash）" if overwrites else ""))
 
     # 模拟计划完成后的状态，检查每个新数据能渲染、没有被误伤的参考
     for name, data in ref_after.items():
@@ -331,6 +382,13 @@ def _inside(library: Path, p: Path) -> Path:
     return p
 
 
+def _new_trash(trash: Path, op: dict, kind: str) -> None:
+    """建立一个备份条目，并记下它备份的是什么，方便之后列出和恢复。"""
+    trash.mkdir(parents=True)
+    meta = {"kind": kind, "name": op["target"]["name"], "action": op["action"], "op": op["id"]}
+    (trash / ".meta.json").write_bytes(_json_bytes(meta))
+
+
 def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
     verb, kind = action_table(pack)[op["action"]]
     name = op["target"]["name"]
@@ -339,7 +397,7 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
     if kind == "refs":
         final = _inside(library, library / "refs" / name)
         if verb == "delete":
-            trash.mkdir(parents=True)
+            _new_trash(trash, op, kind)
             _replace(final, trash / name)
             return {"output_sha256": None, "trash": str(trash)}
         stage = _inside(library, library / "refs" / f".stage-{tag}")
@@ -357,8 +415,8 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
                     raise KitError("复制后的图片校验不一致")
             elif op["data"].get("image"):
                 shutil.copyfile(final / op["data"]["image"], stage / op["data"]["image"])
-            if verb == "replace":
-                trash.mkdir(parents=True)
+            if verb in ("replace", "restore") and final.exists():
+                _new_trash(trash, op, kind)
                 _replace(final, trash / name)
                 used_trash = True
             try:
@@ -373,7 +431,7 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
 
     final = _inside(library, library / kind / f"{name}.json")
     if verb == "delete":
-        trash.mkdir(parents=True)
+        _new_trash(trash, op, kind)
         _replace(final, trash / final.name)
         return {"output_sha256": None, "trash": str(trash)}
     final.parent.mkdir(parents=True, exist_ok=True)
@@ -381,8 +439,8 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
     stage.write_bytes(_json_bytes(op["data"]))
     used_trash = False
     try:
-        if verb == "replace":
-            trash.mkdir(parents=True)
+        if verb in ("replace", "restore") and final.exists():
+            _new_trash(trash, op, kind)
             _replace(final, trash / final.name)
             used_trash = True
         try:
@@ -525,6 +583,8 @@ def main(argv=None) -> int:
     a.add_argument("plan", type=Path)
     a.add_argument("--approved-digest", required=True)
     a.add_argument("--library", type=Path)
+    t = sub.add_parser("trash")
+    t.add_argument("--library", type=Path)
     args = ap.parse_args(argv)
     lib = args.library or kitlib.library_root()
     hint = kitlib.legacy_hint(lib)
@@ -555,6 +615,17 @@ def main(argv=None) -> int:
                 print("\n不能执行：\n" + "\n".join(f"- {e}" for e in errs), file=sys.stderr)
                 return 1
             print(f"\n计划摘要：{digest}\n批准后执行：python scripts/plan.py apply {args.plan} --approved-digest {digest}")
+        elif args.cmd == "trash":
+            entries = trash_entries(lib)
+            if not entries:
+                print("回收区是空的")
+            for e in entries:
+                k = e["kind"]
+                key = "ref" if k == "refs" else pack["kinds"].get(k, {}).get("ref_key", k)
+                what = f"restore_{key} {e['name']}" if e["name"] else "（旧版本留下的备份，没有记录种类）"
+                print(f"{e['entry']}\t{what}\t{', '.join(e['files'])}")
+            if entries:
+                print('\n恢复：请求里写 {"action": "restore_<种类>", "name": "<名字>", "from": "<条目名>"}，再走 create / validate / apply')
         else:
             for line in apply_plan(args.plan, args.approved_digest, pack, lib):
                 print(line)
