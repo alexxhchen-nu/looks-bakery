@@ -1,0 +1,34 @@
+# Layout: research and decisions
+
+Logged 2026-12-05. Nothing here is implemented yet. Tracks issues #6 and the ones linked below.
+
+## Scope
+
+Layout must work for any image type, not only posters: portraits, product shots, UI screens, icon sets, character sheets, infographics. A layout is "where things go in the frame", so the design must not assume headline-plus-subject.
+
+## What existing tools do
+
+| Source | How layout is stored | Takeaway |
+|---|---|---|
+| [Polotno template variables](https://polotno.com/docs/dynamic-template-variables), Canva Autofill, Figma Buzz | Fixed template with named slots (`{{name}}`), filled per record | Layout, content and brand are separate. Slot registry with `required`, `default`, `label`. Validation: missing required, type mismatch, unknown key. Fields can be listed from the template. looks-bakery already has slots, required checks and `describe.py`. |
+| [FLUX 3 layout prompts](https://docs.bfl.ml/guides/prompting_layout) | Caption plus array of elements `{id, bbox, desc}` | Describe position in words as well as boxes. Boxes guide, they do not clip. Choose aspect ratio before boxes. Grid units are relative per axis. |
+| [Ideogram JSON prompting](https://docs.ideogram.ai/prompting/json-prompting) | `high_level_description`, `style_description`, `compositional_deconstruction` (background + elements) | `bbox` is `[y_min, x_min, y_max, x_max]` on a 0-1000 grid. Each text block is its own element. Most important elements first (long prompts lose the tail). Use JSON for posters and fixed palettes, plain language for exploration. |
+| [VigoZhao/AI-Visual-Prompt-Cookbook](https://github.com/VigoZhao/AI-Visual-Prompt-Cookbook) | `style.json` with `prompt_template` + `{VARS}`, `style_fidelity_anchors`, do/avoid, negative prompt, example values | Aspect-ratio-specific layout rules written into the template text. Text-only tools get a separate plain-text prompt. |
+| yujianwudi/ai-image-prompts | Markdown folders per role/scene/lens/light/material | Same block idea as ours, no validation. |
+
+## Decisions (proposed, not yet built)
+
+1. A layout is data: a list of `regions`, each with `id`, `role` and a `bbox` on a 0-1000 grid (`[y_min, x_min, y_max, x_max]`). Roles are free strings per type (title, subject, product, screen, caption...), not a poster-only set.
+2. Default render is words, so every model works. Optional export to bbox JSON for models that take it (belongs with the per-target output work).
+3. Layouts declare which aspect ratios they support. An unsupported ratio is an error, not a silent stretch.
+4. Start with option A (more layout types in `types/`). Add two real layouts taken from the user's own references, plus at least one non-poster layout to prove the design is general. Revisit option B (layout as its own part kind, like palette and style) after seeing how much A duplicates. `regions` data moves over unchanged.
+
+## Open questions
+
+- Which real layouts first? Needs the user's reference images.
+- Bbox export now or later.
+- Whether to mine Raindrop bookmarks for layout samples (needs a Raindrop connection, not set up).
+
+## Issues
+
+Created from this note: see the issue list labelled `layout`.
