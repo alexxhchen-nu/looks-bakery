@@ -33,9 +33,22 @@ class KitError(Exception):
     """内容或调用不合规。消息面向使用者，说明哪里错了。"""
 
 
+def home_root() -> Path:
+    """用户数据根目录：下面分 library（长期）和 projects（每个任务一个文件夹）。"""
+    env = os.environ.get("LOOKS_BAKERY_HOME")
+    return Path(env).expanduser() if env else Path.home() / "looks-bakery"
+
+
 def library_root() -> Path:
+    """个人库。LOOKS_BAKERY_LIBRARY 优先，其次 <home>/library。"""
     env = os.environ.get("LOOKS_BAKERY_LIBRARY")
-    return Path(env).expanduser() if env else Path.home() / "looks-bakery-library"
+    return Path(env).expanduser() if env else home_root() / "library"
+
+
+def projects_root() -> Path:
+    """工作区。LOOKS_BAKERY_PROJECTS 优先，其次 <home>/projects。"""
+    env = os.environ.get("LOOKS_BAKERY_PROJECTS")
+    return Path(env).expanduser() if env else home_root() / "projects"
 
 
 def read_json(path: Path):

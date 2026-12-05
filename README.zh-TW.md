@@ -84,7 +84,7 @@ npx skills add alexxhchen-nu/looks-bakery -g -y
 
 ## 你的個人資料庫
 
-你自己的參考與圖片放在儲存庫之外，預設在 `~/looks-bakery-library`（用環境變數 `LOOKS_BAKERY_LIBRARY` 可以改位置）。圖片只會複製到那裡，不會上傳。資料庫裡的同名項目會覆蓋內容包裡的。
+你自己的資料放在儲存庫之外，在 `~/looks-bakery/` 下（用環境變數 `LOOKS_BAKERY_HOME` 可以改位置）：`library/` 存你儲存的參考、配色與圖片（只想移動它用 `LOOKS_BAKERY_LIBRARY`），`projects/` 放每個任務的專案資料夾（`LOOKS_BAKERY_PROJECTS`）。圖片只會複製到那裡，不會上傳。資料庫裡的同名項目會覆蓋內容包裡的。
 
 ## 它不做什麼
 
@@ -95,7 +95,7 @@ npx skills add alexxhchen-nu/looks-bakery -g -y
 
 | | |
 | --- | --- |
-| 測試 | 57 個通過（渲染、驗證、受控寫入、中斷續做） |
+| 測試 | 60 個通過（渲染、驗證、受控寫入、中斷續做） |
 | 已驗證環境 | Windows 11、Python 3.12 |
 | 其他平台 | 未驗證 |
 | 觸發測試與效果測試 | 已寫在 `evals/`，尚未用隔離執行者執行 |

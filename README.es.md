@@ -82,7 +82,7 @@ El resumen demuestra que el plan ejecutado es el plan aprobado. No puede demostr
 
 ## Tu biblioteca
 
-Tus propias referencias e imágenes viven fuera de este repositorio, por defecto en `~/looks-bakery-library` (usa la variable `LOOKS_BAKERY_LIBRARY` para moverla). Las imágenes se copian allí; nunca se suben. Un elemento de la biblioteca con el mismo nombre reemplaza al del paquete.
+Tus propios datos viven fuera de este repositorio, en `~/looks-bakery/` (usa `LOOKS_BAKERY_HOME` para moverlo): `library/` guarda tus referencias, paletas e imágenes (para mover solo esa carpeta usa `LOOKS_BAKERY_LIBRARY`) y `projects/` es donde van las carpetas de cada tarea (`LOOKS_BAKERY_PROJECTS`). Las imágenes se copian allí; nunca se suben. Un elemento de la biblioteca con el mismo nombre reemplaza al del paquete.
 
 ## Lo que no hace
 
@@ -93,7 +93,7 @@ Tus propias referencias e imágenes viven fuera de este repositorio, por defecto
 
 | | |
 | --- | --- |
-| Pruebas | 57 pasan (render, validación, escrituras con puerta, reanudación) |
+| Pruebas | 60 pasan (render, validación, escrituras con puerta, reanudación) |
 | Verificado en | Windows 11, Python 3.12 |
 | Otras plataformas | no verificadas |
 | Evaluaciones de activación y efectividad | escritas en `evals/`, aún no ejecutadas con un ejecutor aislado |

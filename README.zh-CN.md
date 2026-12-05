@@ -82,7 +82,7 @@ npx skills add alexxhchen-nu/looks-bakery -g -y
 
 ## 你的个人库
 
-你自己的参考和图片放在仓库之外，默认在 `~/looks-bakery-library`（用环境变量 `LOOKS_BAKERY_LIBRARY` 可以改位置）。图片只会复制到那里，不会上传。库里的同名项目会覆盖内容包里的。
+你自己的数据放在仓库之外，在 `~/looks-bakery/` 下（用环境变量 `LOOKS_BAKERY_HOME` 可以改位置）：`library/` 存你保存的参考、配色和图片（只想移动它用 `LOOKS_BAKERY_LIBRARY`），`projects/` 放每个任务的项目文件夹（`LOOKS_BAKERY_PROJECTS`）。图片只会复制到那里，不会上传。库里的同名项目会覆盖内容包里的。
 
 ## 它不做什么
 
@@ -93,7 +93,7 @@ npx skills add alexxhchen-nu/looks-bakery -g -y
 
 | | |
 | --- | --- |
-| 测试 | 57 个通过（渲染、校验、受控写入、断点续做） |
+| 测试 | 60 个通过（渲染、校验、受控写入、断点续做） |
 | 已验证环境 | Windows 11、Python 3.12 |
 | 其他平台 | 未验证 |
 | 触发测试和效果测试 | 已写在 `evals/`，还没有用隔离执行者运行 |

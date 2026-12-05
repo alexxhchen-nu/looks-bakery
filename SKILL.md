@@ -17,7 +17,7 @@ metadata:
 - **风格**：一组外观默认值（质感、光线、清晰度）。
 - **配色**：命名的配色对象，和风格分开。
 - **参考**：具体一张图的字段值。
-- **个人库**：用户自己的参考和配色，默认 `~/looks-bakery-library`，环境变量 `LOOKS_BAKERY_LIBRARY` 可改。个人库不随 Skill 发布。
+- **个人库**：用户自己的参考和配色，默认 `~/looks-bakery/library`，环境变量 `LOOKS_BAKERY_LIBRARY` 可改；`LOOKS_BAKERY_HOME` 可整体移动 `~/looks-bakery/`（它下面还有 `projects/`）。个人库不随 Skill 发布。
 
 `<python>` 指 Python 3.10 以上：macOS 和 Linux 用 `python3`，Windows 用 `py -3`。
 

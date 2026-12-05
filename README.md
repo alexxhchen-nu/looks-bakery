@@ -82,7 +82,7 @@ The digest proves that the plan being executed is the plan that was approved. It
 
 ## Configuration and privacy
 
-Your own references and images live outside this repository, by default in `~/looks-bakery-library` (set `LOOKS_BAKERY_LIBRARY` to move it). Images are copied there; they are never uploaded. A library item with the same name overrides the one in the pack.
+Your own data lives outside this repository, under `~/looks-bakery/` (set `LOOKS_BAKERY_HOME` to move it): `library/` holds your saved references, palettes and images (move only that with `LOOKS_BAKERY_LIBRARY`), and `projects/` is where per-task folders go (`LOOKS_BAKERY_PROJECTS`). Images are copied there; they are never uploaded. A library item with the same name overrides the one in the pack.
 
 ## What it does not do
 
@@ -93,7 +93,7 @@ Your own references and images live outside this repository, by default in `~/lo
 
 | | |
 | --- | --- |
-| Tests | 57 pass (render, validation, gated writes, resume) |
+| Tests | 60 pass (render, validation, gated writes, resume) |
 | Verified on | Windows 11, Python 3.12 |
 | Other platforms | not verified |
 | Trigger and effectiveness evals | written in `evals/`, not yet run with an isolated executor |

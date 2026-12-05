@@ -4,10 +4,12 @@
 构建相关测试需要 PyYAML；没有 PyYAML 时这些测试会显示为 skipped，不会静默通过。
 """
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -197,6 +199,29 @@ class TestGoldenUpdate(Base):
 
     def test_unknown_ref_is_reported(self):
         self.assertEqual(validate.main(["--library", str(self.lib), "--update-golden", "nope"]), 1)
+
+
+class TestPaths(unittest.TestCase):
+    def paths(self, **env):
+        keys = ("LOOKS_BAKERY_HOME", "LOOKS_BAKERY_LIBRARY", "LOOKS_BAKERY_PROJECTS")
+        clean = {k: v for k, v in os.environ.items() if k not in keys}
+        with mock.patch.dict(os.environ, {**clean, **env}, clear=True):
+            return kitlib.home_root(), kitlib.library_root(), kitlib.projects_root()
+
+    def test_default_layout_splits_library_and_projects(self):
+        home, lib, proj = self.paths()
+        self.assertEqual(home, Path.home() / "looks-bakery")
+        self.assertEqual(lib, home / "library")
+        self.assertEqual(proj, home / "projects")
+
+    def test_home_moves_both(self):
+        home, lib, proj = self.paths(LOOKS_BAKERY_HOME="/data/lb")
+        self.assertEqual((lib, proj), (Path("/data/lb/library"), Path("/data/lb/projects")))
+
+    def test_specific_variables_override_home(self):
+        _, lib, proj = self.paths(LOOKS_BAKERY_HOME="/data/lb", LOOKS_BAKERY_LIBRARY="/x/lib",
+                                  LOOKS_BAKERY_PROJECTS="/x/proj")
+        self.assertEqual((lib, proj), (Path("/x/lib"), Path("/x/proj")))
 
 
 if __name__ == "__main__":
