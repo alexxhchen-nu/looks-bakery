@@ -118,3 +118,14 @@ What they agree on, and what `character-sheet` does with it:
 | Each design detail names which side it sits on | Wardrobe slot; sides are in viewer coordinates |
 
 Not built yet (other sheet kinds in the same sources): six-view model sheet with head close-ups, face-left/body-right split sheet, expression sheet, outfit sheet, prop sheet, labelled bible (text version for people, text-free twin for models). Logged in issue #30.
+
+## What the Eagle library shows (2026-12-05)
+
+About 1347 items. 469 are font files (35%), 867 are images (64%), 11 other. Only 128 of the 867 images carry tags, so this is a small, biased sample.
+
+- Image tags read like descriptions of the look: editorial design 66, graphic design 63, poster design 46, illustration 41, typography 38, technical illustration 31, line illustration 30, editorial layout 26, grid layout 20, infographic 18, hand-drawn linework 17, vintage 16, minimalist design 16.
+- Layout words already in use: editorial, grid, clean, magazine, dense, abstract, modular, portfolio.
+- Fonts: 427 of 469 tagged, with technical tags (Simplified Chinese 202, Traditional Chinese 84, Noto, IBM Plex, Glow Sans, Chiron, Sarasa, HarmonyOS, handwritten English 27, bitmap 18).
+- No tarot items.
+
+What follows from it: a font part (issue linked in ROADMAP) and an editorial grid layout matter more for this library than comic or landscape layouts.

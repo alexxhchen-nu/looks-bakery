@@ -32,7 +32,9 @@ You describe an image look once (its colours, style, and where things sit). The 
 |---|---|
 | Pick more first layouts from your own reference images | #14 |
 | More layouts later: product flat lay, portrait with empty space | #20 |
-| Layouts for personal pictures: character sheet, comic page, landscape, framed art | #30 |
+| Layouts for personal pictures: character sheet (done), comic page, landscape, framed art | #30 |
+| Fonts as a swappable part (about 470 font files in your Eagle) | #31 |
+| Editorial / magazine grid layout | #32 |
 
 ## Ideas, waiting on a decision or your input
 
