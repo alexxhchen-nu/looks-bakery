@@ -57,3 +57,23 @@ Camera angle and shot size are a separate axis from layout; keep them out of the
 - Product: flat lay 3x3
 - Portrait: rule of thirds with negative space
 - UI: split hero
+
+## Reuse first (2026-12-05)
+
+Principle: seed from existing sources instead of writing vocabulary from scratch. Import once into our YAML, record `source` and license per item, keep runtime stdlib-only with no dependency on other skills. Check each license before copying.
+
+| Need | Existing source | Notes |
+|---|---|---|
+| Style names and keywords | `ui-ux-pro-max` (installed): `data/styles.csv`, column "AI Prompt Keywords"; [awesome-gpt-image-2](https://github.com/freestylefly/awesome-gpt-image-2) (MIT, 530+ cases, 20+ templates, skill `gpt-image-2-style-library`, 4.3K installs); [VigoZhao cookbook](https://github.com/VigoZhao/AI-Visual-Prompt-Cookbook) (MIT, 344 `style.json`) | ui-ux-pro-max is web-UI oriented and its license is unchecked. |
+| Palettes | `ui-ux-pro-max` `data/colors.csv` (product-type palettes); `color-palette-generator` skills | Their roles are UI roles (primary, accent, background); ours are image roles (top, mid, bottom, ink, subject). Needs a mapping, not a copy. |
+| Layout / composition | skills `layout-composition` (several authors), `impeccable` layout/arrange (installed); Ideogram and FLUX docs for bbox format | Mostly web-UI layout. Photo/poster composition lists come from the web sources above. |
+| Lighting and camera | portrait lighting patterns (Rembrandt, butterfly, loop, split, broad/short, rim, clamshell); ComfyUI-Prompt-Vault presets (camera gear, lighting, film stock, mood) | Camera and lighting are separate axes from layout. |
+| Prompt structure | 5-part formula (subject, style, lighting, camera, mood); 8 layers (subject, style, composition, lighting, palette, mood, details, aspect ratio) | Matches our block approach. Check we cover mood and details. |
+| Reverse prompting from a photo | `nuyoah-image-reverse-prompt`, `image-prompt-reverse`, `style-sampling` (installed) | Already planned as an isolated module. |
+| Reference sources | Eagle, Raindrop | Deferred (#15). |
+
+## Starters (confirmed list)
+
+1. `wallpaper-clock-safe`: calm upper area, subject in the lower part. Existing poster becomes this. 9:16.
+2. `centered-hero`: one subject centered with margin all around. 1:1 / 4:5. Not a poster.
+3. `split-two-panel`: left/right or top/bottom. 16:9 cover, UI hero.
