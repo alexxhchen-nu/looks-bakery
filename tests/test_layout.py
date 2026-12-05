@@ -107,5 +107,35 @@ class TestRatios(LayoutBase):
         kitlib.render_ref("t", ref, self.pack, self.lib)
 
 
+class TestCenteredHero(LayoutBase):
+    """第二个版式，而且不是海报：证明区域和比例机制不依赖海报。"""
+
+    def hero(self, **kw):
+        r = copy.deepcopy(self.pack["refs"]["example-hero"])
+        r.update(kw)
+        return r
+
+    def test_renders_without_any_text_layout(self):
+        out = kitlib.render_ref("t", self.hero(), self.pack, self.lib)
+        self.assertIn("占画面约 70%", out)
+        self.assertIn("四周各留出约 15%", out)
+        self.assertNotIn("标题", out)
+
+    def test_region_override(self):
+        out = kitlib.render_ref("t", self.hero(regions={"hero": {"bbox": [100, 100, 900, 900]}}), self.pack, self.lib)
+        self.assertIn("占画面约 80%", out)
+        self.assertIn("四周各留出约 10%", out)
+
+    def test_poster_ratio_is_not_accepted_here(self):
+        with self.assertRaises(kitlib.KitError) as cm:
+            kitlib.render_ref("t", self.hero(ratio="9:16"), self.pack, self.lib)
+        self.assertIn("不在这个版式支持的比例内", str(cm.exception))
+
+    def test_poster_regions_are_not_accepted_here(self):
+        with self.assertRaises(kitlib.KitError) as cm:
+            kitlib.render_ref("t", self.hero(regions={"calm": {"bbox": [0, 0, 10, 10]}}), self.pack, self.lib)
+        self.assertIn("calm", str(cm.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

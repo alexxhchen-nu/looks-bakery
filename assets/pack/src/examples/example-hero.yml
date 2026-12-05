@@ -1,0 +1,11 @@
+# 合成示例，不来自某张参考图。用来测试"居中主体"版式能不能装下和人像无关的主体。
+type: centered-hero
+style: clean-studio
+palette: example-warm-neutral
+status: example
+source: 合成示例，不来自某张参考图
+ratio: "1:1"
+size: "2048×2048"
+subject: 一只白色陶瓷马克杯，把手朝向画面右侧
+subject_detail: 杯身有细腻的哑光釉面，杯口内侧有一圈浅浅的釉色变化
+background: 背景是简洁的纯色台面和墙面，没有其他物体

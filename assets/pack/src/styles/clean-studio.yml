@@ -1,0 +1,15 @@
+# 风格：干净的棚拍产品摄影，只作起点，不来自某张参考图。用到具体图时在参考条目里覆盖。
+name: clean-studio
+status: example
+description: 干净的棚拍：柔光、背景简洁、主体全部清晰。
+medium_desc: 写实产品摄影
+style_desc: 干净、克制、商业棚拍
+texture: 材质细节清晰，表面质感真实
+light: 柔光箱主光，轻微补光，投影很浅
+clarity: 主体全部清晰，背景简洁、不抢眼
+avoid: 背景杂乱、主体被裁切、阴影过重、出现多余文字或标志
+# 可选的结构化字段（目前不进文字提示词，留给按目标模型导出）。摄影风格用 photo，其余用 art_style，二选一。
+aesthetics: 干净、克制、商业
+lighting: 柔光箱主光，轻微补光
+photo: 微距到中焦，浅景深，棚拍
+medium: 摄影

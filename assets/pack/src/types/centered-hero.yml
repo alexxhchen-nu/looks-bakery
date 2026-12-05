@@ -1,0 +1,24 @@
+# 类型：单个主体居中，四周留边，没有文字版式。适合头像、产品图、吉祥物、图标、单件物品。
+# fragments 按渲染顺序排列，拼成一个连续段落。
+# 槽位优先级（后者覆盖前者）：风格文件 < 配色文件 < 参考条目。
+name: centered-hero
+version: 0.1.0
+description: 单个主体居中，四周留边，没有文字。适合头像、产品图、吉祥物、图标。需要文字版式时改用 poster 类型。
+
+# 版式。bbox 是 [y_min, x_min, y_max, x_max]，0–1000 网格。参考条目可以用 regions 只覆盖某个区域的 bbox。
+ratios: ["1:1", "4:5"]
+regions:
+  hero: { role: subject, bbox: [150, 150, 850, 850] }
+slot_defaults:
+  subject_share: "{{region.hero.height}}"
+  margin: "{{region.hero.top}}"
+
+fragments:
+  - { id: look,    covers: [medium, style, texture], text: "{{medium_desc}}，{{style_desc}}，{{texture}}。" }
+  - { id: frame,   covers: [frame, layout],          text: "{{ratio}} 画幅（约 {{size}} 像素），单个主体居中，占画面约 {{subject_share}}，四周各留出约 {{margin}} 的空白边。" }
+  - { id: subject, covers: [subject],                text: "{{subject}}，{{subject_detail}}。" }
+  - { id: scene,   covers: [scene],                  text: "{{background}}。" }
+  - { id: color,   covers: [color],                  text: "色彩上，背景是{{bg.name}}（{{bg.hex}}），点缀色是{{accent.name}}（{{accent.hex}}）。" }
+  - { id: light,   covers: [light],                  text: "{{light}}。" }
+  - { id: clarity, covers: [clarity],                text: "{{clarity}}。" }
+  - { id: avoid,   covers: [avoid],                  text: "避免{{avoid}}。" }

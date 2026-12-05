@@ -364,6 +364,21 @@
       }
     },
     "styles": {
+      "clean-studio": {
+        "aesthetics": "干净、克制、商业",
+        "avoid": "背景杂乱、主体被裁切、阴影过重、出现多余文字或标志",
+        "clarity": "主体全部清晰，背景简洁、不抢眼",
+        "description": "干净的棚拍：柔光、背景简洁、主体全部清晰。",
+        "light": "柔光箱主光，轻微补光，投影很浅",
+        "lighting": "柔光箱主光，轻微补光",
+        "medium": "摄影",
+        "medium_desc": "写实产品摄影",
+        "name": "clean-studio",
+        "photo": "微距到中焦，浅景深，棚拍",
+        "status": "example",
+        "style_desc": "干净、克制、商业棚拍",
+        "texture": "材质细节清晰，表面质感真实"
+      },
       "neutral-photo": {
         "aesthetics": "自然、克制、真实",
         "avoid": "画面变成插画感、皮肤被过度磨平、手部结构变形",
@@ -396,6 +411,91 @@
       }
     },
     "types": {
+      "centered-hero": {
+        "description": "单个主体居中，四周留边，没有文字。适合头像、产品图、吉祥物、图标。需要文字版式时改用 poster 类型。",
+        "fragments": [
+          {
+            "covers": [
+              "medium",
+              "style",
+              "texture"
+            ],
+            "id": "look",
+            "text": "{{medium_desc}}，{{style_desc}}，{{texture}}。"
+          },
+          {
+            "covers": [
+              "frame",
+              "layout"
+            ],
+            "id": "frame",
+            "text": "{{ratio}} 画幅（约 {{size}} 像素），单个主体居中，占画面约 {{subject_share}}，四周各留出约 {{margin}} 的空白边。"
+          },
+          {
+            "covers": [
+              "subject"
+            ],
+            "id": "subject",
+            "text": "{{subject}}，{{subject_detail}}。"
+          },
+          {
+            "covers": [
+              "scene"
+            ],
+            "id": "scene",
+            "text": "{{background}}。"
+          },
+          {
+            "covers": [
+              "color"
+            ],
+            "id": "color",
+            "text": "色彩上，背景是{{bg.name}}（{{bg.hex}}），点缀色是{{accent.name}}（{{accent.hex}}）。"
+          },
+          {
+            "covers": [
+              "light"
+            ],
+            "id": "light",
+            "text": "{{light}}。"
+          },
+          {
+            "covers": [
+              "clarity"
+            ],
+            "id": "clarity",
+            "text": "{{clarity}}。"
+          },
+          {
+            "covers": [
+              "avoid"
+            ],
+            "id": "avoid",
+            "text": "避免{{avoid}}。"
+          }
+        ],
+        "name": "centered-hero",
+        "ratios": [
+          "1:1",
+          "4:5"
+        ],
+        "regions": {
+          "hero": {
+            "bbox": [
+              150,
+              150,
+              850,
+              850
+            ],
+            "role": "subject"
+          }
+        },
+        "slot_defaults": {
+          "margin": "{{region.hero.top}}",
+          "subject_share": "{{region.hero.height}}"
+        },
+        "version": "0.1.0"
+      },
       "portrait": {
         "description": "单人写实人像摄影。不含海报版式，需要文字版式时改用 poster 类型。",
         "fragments": [
@@ -626,6 +726,18 @@
     }
   },
   "refs": {
+    "example-hero": {
+      "background": "背景是简洁的纯色台面和墙面，没有其他物体",
+      "palette": "example-warm-neutral",
+      "ratio": "1:1",
+      "size": "2048×2048",
+      "source": "合成示例，不来自某张参考图",
+      "status": "example",
+      "style": "clean-studio",
+      "subject": "一只白色陶瓷马克杯，把手朝向画面右侧",
+      "subject_detail": "杯身有细腻的哑光釉面，杯口内侧有一圈浅浅的釉色变化",
+      "type": "centered-hero"
+    },
     "example-portrait": {
       "attire": "深色高领针织衫，领口贴合颈部",
       "background": "背景是简洁的纯色墙面，没有其他物体",
