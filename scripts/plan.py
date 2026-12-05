@@ -155,8 +155,8 @@ def _shape_errors(op, idx: int, table: dict) -> list[str]:
     if not isinstance(op, dict) or set(op) != OP_KEYS:
         return [f"{where}：字段必须恰好是 {sorted(OP_KEYS)}"]
     errs = []
-    if not isinstance(op["id"], str) or not op["id"]:
-        errs.append(f"{where}：id 必须是非空字符串")
+    if op["id"] != f"op-{idx}":
+        errs.append(f"{where}：id 必须是 op-{idx}（按顺序编号，不接受别的写法）")
     if op["action"] not in table:
         return errs + [f"{where}：action {op['action']!r} 不合法"]
     verb, kind = table[op["action"]]
@@ -179,6 +179,17 @@ def _shape_errors(op, idx: int, table: dict) -> list[str]:
     if img is not None and (not isinstance(img, dict) or set(img) != {"source", "sha256", "dest"}):
         errs.append(f"{where}：image 字段不合法")
     return errs
+
+
+def _require_wellformed(plan, pack: dict) -> None:
+    """在读取任何 id 或路径之前，先确认计划的每个操作结构合法，否则直接拒绝。"""
+    ops = plan.get("operations") if isinstance(plan, dict) else None
+    if not isinstance(ops, list) or not ops:
+        raise KitError("不是合法计划：operations 必须是非空列表。未写入任何内容。")
+    table = action_table(pack)
+    errs = [e for i, op in enumerate(ops, 1) for e in _shape_errors(op, i, table)]
+    if errs:
+        raise KitError("计划格式不合法，未写入任何内容：\n- " + "\n- ".join(errs))
 
 
 def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
@@ -299,18 +310,27 @@ def validate_plan(plan, pack: dict, library: Path, done=frozenset()):
 
 # ---------------------------------------------------------------- 执行
 
+def _inside(library: Path, p: Path) -> Path:
+    """所有写入、移动、删除的路径都必须落在个人库内（符号链接指到库外也会被拒绝）。"""
+    root = library.resolve()
+    rp = p.resolve()
+    if rp != root and root not in rp.parents:
+        raise KitError(f"路径 {p} 不在个人库内，拒绝操作")
+    return p
+
+
 def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
     verb, kind = action_table(pack)[op["action"]]
     name = op["target"]["name"]
     tag = f"{digest[:12]}-{op['id']}"
-    trash = library / ".trash" / f"{tag}-{int(time.time() * 1000)}"
+    trash = _inside(library, library / ".trash" / f"{tag}-{int(time.time() * 1000)}")
     if kind == "refs":
-        final = library / "refs" / name
+        final = _inside(library, library / "refs" / name)
         if verb == "delete":
             trash.mkdir(parents=True)
             os.replace(final, trash / name)
             return {"output_sha256": None, "trash": str(trash)}
-        stage = library / "refs" / f".stage-{tag}"
+        stage = _inside(library, library / "refs" / f".stage-{tag}")
         shutil.rmtree(stage, ignore_errors=True)
         stage.mkdir(parents=True)
         used_trash = False
@@ -331,7 +351,7 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
                 used_trash = True
             try:
                 os.replace(stage, final)
-            except Exception:
+            except BaseException:
                 if used_trash:
                     os.replace(trash / name, final)
                 raise
@@ -339,13 +359,13 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
             shutil.rmtree(stage, ignore_errors=True)
         return {"output_sha256": sha_file(final / "ref.json"), "trash": str(trash) if used_trash else None}
 
-    final = library / kind / f"{name}.json"
+    final = _inside(library, library / kind / f"{name}.json")
     if verb == "delete":
         trash.mkdir(parents=True)
         os.replace(final, trash / final.name)
         return {"output_sha256": None, "trash": str(trash)}
     final.parent.mkdir(parents=True, exist_ok=True)
-    stage = final.with_name(f".stage-{tag}.json")
+    stage = _inside(library, final.with_name(f".stage-{tag}.json"))
     stage.write_bytes(_json_bytes(op["data"]))
     used_trash = False
     try:
@@ -355,7 +375,7 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
             used_trash = True
         try:
             os.replace(stage, final)
-        except Exception:
+        except BaseException:
             if used_trash:
                 os.replace(trash / final.name, final)
             raise
@@ -384,9 +404,11 @@ def state_path_for(plan_path: Path) -> Path:
 def load_state(path: Path, digest: str) -> dict:
     if not path.exists():
         return {"plan_digest": digest, "ops": {}}
-    state = kitlib.read_json(path)
+    state = kitlib.read_object(path)
     if state.get("plan_digest") != digest:
         raise KitError(f"{path} 记录的是另一份计划，拒绝继续")
+    if not isinstance(state.get("ops"), dict):
+        raise KitError(f"{path} 的 ops 必须是对象，拒绝继续")
     return state
 
 
@@ -401,20 +423,59 @@ def verified_done(plan: dict, state: dict, library: Path, pack: dict) -> set:
     return done
 
 
+def reconcile(plan: dict, done: set, library: Path, pack: dict) -> dict:
+    """找出“已经写入库、但状态文件还没来得及记录”的操作（执行后、记状态前崩溃）。
+    只在库里的结果和计划要写的内容逐字节一致时才认定，所以不会把别的改动当成已完成。只读。"""
+    table = action_table(pack)
+    found: dict = {}
+    for op in plan["operations"]:
+        if op["id"] in done:
+            continue
+        verb, kind = table[op["action"]]
+        name = op["target"]["name"]
+        pre = op["preconditions"]["sha256"]
+        if verb == "delete":
+            present = (library / "refs" / name).exists() if kind == "refs" else target_path(library, kind, name).exists()
+            if pre is not None and not present:
+                found[op["id"]] = {"output_sha256": None, "trash": None}
+            continue
+        p = target_path(library, kind, name)
+        expected = sha_bytes(_json_bytes(op["data"]))
+        if pre == expected or not p.is_file() or sha_file(p) != expected:
+            continue
+        img = op["image"]
+        if img:
+            ip = library / "refs" / name / img["dest"]
+            if not ip.is_file() or sha_file(ip) != img["sha256"]:
+                continue
+        found[op["id"]] = {"output_sha256": expected, "trash": None}
+    return found
+
+
 def apply_plan(plan_path: Path, approved_digest: str, pack: dict, library: Path) -> list[str]:
-    plan = kitlib.read_json(plan_path)
+    plan = kitlib.read_object(plan_path)
     digest = plan_digest(plan)
     if approved_digest != digest:
         raise KitError("批准的摘要和当前计划不一致：计划在批准之后被改动，或批准的是另一份计划。"
                        "请重新运行 validate，确认后用新摘要批准。未写入任何内容。")
+    _require_wellformed(plan, pack)
     sp = state_path_for(plan_path)
     state = load_state(sp, digest)
     done = verified_done(plan, state, library, pack)
+    reconciled = reconcile(plan, done, library, pack)
+    done |= set(reconciled)
     errs, _ = validate_plan(plan, pack, library, done)
     if errs:
         raise KitError("计划校验未通过，未写入任何内容：\n- " + "\n- ".join(errs))
+    if reconciled:
+        for oid, out in reconciled.items():
+            state["ops"][oid] = {"status": "done", "reconciled": True, **out}
+        atomic_write(sp, _json_bytes(state))
     results = []
     for op in plan["operations"]:
+        if op["id"] in reconciled:
+            results.append(f"{op['id']}：上次中断前已写入，已补记为完成")
+            continue
         if op["id"] in done:
             results.append(f"{op['id']}：此前已完成，跳过")
             continue
@@ -435,7 +496,8 @@ def apply_plan(plan_path: Path, approved_digest: str, pack: dict, library: Path)
 # ---------------------------------------------------------------- 命令行
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("create")
     c.add_argument("request", type=Path)
@@ -450,6 +512,9 @@ def main(argv=None) -> int:
     a.add_argument("--library", type=Path)
     args = ap.parse_args(argv)
     lib = args.library or kitlib.library_root()
+    hint = kitlib.legacy_hint(lib)
+    if hint:
+        print(hint, file=sys.stderr)
     try:
         pack = kitlib.load_pack()
         if args.cmd == "create":
@@ -463,10 +528,12 @@ def main(argv=None) -> int:
                 atomic_write(out, data)
             print(f"计划已生成：{out}\n计划摘要：{digest}\n下一步：python scripts/plan.py validate {out}")
         elif args.cmd == "validate":
-            plan = kitlib.read_json(args.plan)
+            plan = kitlib.read_object(args.plan)
             digest = plan_digest(plan)
-            done = verified_done(plan, load_state(state_path_for(args.plan), digest), lib, pack) \
-                if state_path_for(args.plan).exists() else set()
+            _require_wellformed(plan, pack)
+            state = load_state(state_path_for(args.plan), digest)
+            done = verified_done(plan, state, lib, pack)
+            done |= set(reconcile(plan, done, lib, pack))
             errs, report = validate_plan(plan, pack, lib, done)
             print("\n".join(report))
             if errs:

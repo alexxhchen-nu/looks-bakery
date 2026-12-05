@@ -42,7 +42,7 @@ metadata:
 
 ## 受控写入（不得绕过）
 
-只有 `scripts/plan.py` 能写个人库。不要手工创建、修改或删除库里的文件。
+只有 `scripts/plan.py` 能写个人库里的参考、部件和图片。不要手工创建、修改或删除这些文件。唯一例外是标准渲染结果 `<库>/golden/`：它是可重新生成的检查产物，由 `validate.py --update-golden` 生成，不覆盖已有文件，除非加 `--overwrite`。
 
 1. 运行 `<python> scripts/describe.py <类型> --style <风格>` 看要填哪些字段。值只来自用户提供的内容，或图片里可见的事实；缺的字段向用户要，不编造。
 2. 把请求写成 JSON，放在工作目录，不放进库。格式见 `scripts/plan.py` 文件头。

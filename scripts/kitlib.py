@@ -22,11 +22,13 @@ SPEC_VERSION = 2
 
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 SLOT = re.compile(r"\{\{([\w.]+)\}\}")
-ID = re.compile(r"^[A-Za-z0-9][\w.-]*$")
+ID = re.compile(r"\w(?:[\w.-]*[\w-])?\Z")  # \Z：不接受结尾换行；末尾不能是点
 REF_KEY = re.compile(r"^[a-z][a-z0-9_]*$")
 FIXED_REF_KEYS = {"image", "status", "source", "id"}
 OPTIONAL_EXTRA = {"avoid_extra"}
 RESERVED_DIRS = {"refs", "golden"}
+WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+RESERVED_CLI = {"library", "list", "help", "ref_id", "ref"}  # 不能当 ref_key：会和命令行选项冲突
 
 
 class KitError(Exception):
@@ -51,11 +53,31 @@ def projects_root() -> Path:
     return Path(env).expanduser() if env else home_root() / "projects"
 
 
+def legacy_hint(library: Path) -> str | None:
+    """旧版默认库 ~/looks-bakery-library 还在、新位置还没有时，提示迁移；显式设置了环境变量就不提示。"""
+    if os.environ.get("LOOKS_BAKERY_LIBRARY") or os.environ.get("LOOKS_BAKERY_HOME"):
+        return None
+    old = Path.home() / "looks-bakery-library"
+    if not library.exists() and old.is_dir():
+        return (f"发现旧位置的库 {old}，当前使用的是 {library}。"
+                f"请把旧库复制到新位置，或设置 LOOKS_BAKERY_LIBRARY 指向旧库。")
+    return None
+
+
 def read_json(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise KitError(f"{path} 不是合法 JSON：{e}") from e
+    except (OSError, UnicodeDecodeError) as e:
+        raise KitError(f"无法读取 {path}：{e}") from e
+
+
+def read_object(path: Path) -> dict:
+    data = read_json(path)
+    if not isinstance(data, dict):
+        raise KitError(f"{path} 必须是 JSON 对象，实际是 {type(data).__name__}")
+    return data
 
 
 def load_pack() -> dict:
@@ -87,9 +109,13 @@ def reserved_keys(pack: dict) -> set[str]:
     return set(ref_keys(pack)) | FIXED_REF_KEYS
 
 
+def valid_id(name) -> bool:
+    return isinstance(name, str) and bool(ID.match(name)) and name.split(".")[0].upper() not in WIN_RESERVED
+
+
 def _check_id(name, what: str) -> str:
-    if not isinstance(name, str) or not ID.match(name):
-        raise KitError(f"{what}的名字不合法：{name!r}（只能用字母、数字、点、下划线、连字符）")
+    if not valid_id(name):
+        raise KitError(f"{what}的名字不合法：{name!r}（用字母、数字、下划线、连字符，中间可有点；不能以点结尾，不能是 Windows 保留名）")
     return name
 
 
@@ -105,7 +131,7 @@ def resolve(pack: dict, kind: str, name, library: Path, overlay: dict | None = N
         return data
     p = library / kind / f"{name}.json"
     if p.exists():
-        return read_json(p)
+        return read_object(p)
     if name in pack["parts"].get(kind, {}):
         return pack["parts"][kind][name]
     raise KitError(f"找不到{label} {name!r}")
@@ -115,7 +141,7 @@ def find_ref(pack: dict, ref_id: str, library: Path) -> dict:
     _check_id(ref_id, "参考")
     p = library / "refs" / ref_id / "ref.json"
     if p.exists():
-        return read_json(p)
+        return read_object(p)
     if ref_id in pack["refs"]:
         return pack["refs"][ref_id]
     raise KitError(f"找不到参考 {ref_id!r}")
@@ -233,7 +259,7 @@ def validate_kinds(kinds) -> list[str]:
     recipes = 0
     for name, spec in kinds.items():
         where = f"部件种类 {name}"
-        if not isinstance(name, str) or not ID.match(name) or name in RESERVED_DIRS:
+        if not valid_id(name) or name in RESERVED_DIRS:
             errs.append(f"{where}：名字不合法或是保留名 {sorted(RESERVED_DIRS)}")
         if not isinstance(spec, dict):
             errs.append(f"{where}：必须是对象")
@@ -245,7 +271,7 @@ def validate_kinds(kinds) -> list[str]:
         if isinstance(rk, str) and rk:
             if not REF_KEY.match(rk):
                 errs.append(f"{where}：ref_key {rk!r} 只能用小写字母、数字、下划线，且以字母开头")
-            elif rk in FIXED_REF_KEYS or rk in OPTIONAL_EXTRA or rk == "ref":
+            elif rk in FIXED_REF_KEYS or rk in OPTIONAL_EXTRA or rk in RESERVED_CLI:
                 errs.append(f"{where}：ref_key {rk!r} 是保留字段")
             elif rk in keys:
                 errs.append(f"{where}：ref_key {rk!r} 重复")
@@ -340,7 +366,11 @@ def render_ref(ref_id: str, ref: dict, pack: dict, library: Path, overrides: dic
             raise KitError(f"{ref_id}：{key} 必须是名字（字符串），实际是 {name!r}")
         names[kind] = name
         chosen[kind] = resolve(pack, kind, name, library, overlay)
-    type_ = chosen[recipe_kind(pack)]
+    recipe = recipe_kind(pack)
+    type_ = chosen[recipe]
+    recipe_errs = run_validator(pack, recipe, names[recipe], type_)
+    if recipe_errs:
+        raise KitError(f"{ref_id}：" + "；".join(recipe_errs))
 
     errs = check_ref(ref, type_, pack)
     ctx: dict = {}
@@ -426,22 +456,28 @@ def validate_library(pack: dict, library: Path) -> list[str]:
                 errs.append(f"{d} 里没有 ref.json")
                 continue
             try:
-                ref = read_json(rp)
+                ref = read_object(rp)
             except KitError as e:
                 errs.append(str(e))
                 continue
             errs += validate_ref(d.name, ref, pack, library)
             img = ref.get("image")
-            if isinstance(img, str) and not (d / img).exists():
+            if img is not None and (not isinstance(img, str) or not ID.match(img)):
+                errs.append(f"{d.name}：image {img!r} 不是合法的文件名")
+            elif isinstance(img, str) and not (d / img).is_file():
                 errs.append(f"{d.name}：声明了 image {img!r}，但文件不存在")
     return errs
 
 
 def golden_targets(pack: dict, library: Path) -> list[tuple[str, Path]]:
-    """(参考 id, 标准结果文件)：包里的示例用 evals/golden，个人库的用 <库>/golden。"""
-    out = [(rid, GOLDEN_SHIPPED / f"{rid}.txt") for rid in sorted(pack["refs"])]
+    """(参考 id, 标准结果文件)。个人库里的参考优先：同名时只用个人库的标准结果，不再混用包里的。"""
+    lib_ids: set = set()
+    from_library: list[tuple[str, Path]] = []
     refs_dir = library / "refs"
     if refs_dir.is_dir():
-        out += [(d.name, library / "golden" / f"{d.name}.txt")
-                for d in sorted(refs_dir.iterdir()) if not d.name.startswith(".") and (d / "ref.json").exists()]
-    return out
+        for d in sorted(refs_dir.iterdir()):
+            if not d.name.startswith(".") and (d / "ref.json").exists():
+                lib_ids.add(d.name)
+                from_library.append((d.name, library / "golden" / f"{d.name}.txt"))
+    shipped = [(rid, GOLDEN_SHIPPED / f"{rid}.txt") for rid in sorted(pack["refs"]) if rid not in lib_ids]
+    return shipped + from_library

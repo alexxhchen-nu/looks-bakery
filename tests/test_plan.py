@@ -248,6 +248,46 @@ class TestResume(PlanBase):
             self.apply(path, digest)
         self.assertIn("不一致", str(cm.exception))
 
+    def test_crash_after_write_before_state_is_recovered(self):
+        path, digest = self.make_plan([{"action": "add_ref", "name": "a", "data": self.ref_data()}])
+        self.apply(path, digest)
+        planlib.state_path_for(path).unlink()  # 模拟：已写入库，但状态文件没来得及写
+        out = self.apply(path, digest)
+        self.assertIn("补记", out[0])
+        self.assertEqual(self.apply(path, digest)[0].split("：")[1][:4], "此前已完")
+
+
+class TestHostileInput(PlanBase):
+    def test_hand_edited_op_id_cannot_escape_library(self):
+        victim = Path(self._tmp.name) / "victim"
+        victim.mkdir()
+        (victim / "precious.txt").write_text("keep", encoding="utf-8")
+        path, _ = self.make_plan([{"action": "add_ref", "name": "a", "data": self.ref_data()}])
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        plan["operations"][0]["id"] = "../../../victim"
+        path.write_bytes(planlib._json_bytes(plan))
+        digest = planlib.plan_digest(plan)
+        before = self.snapshot()
+        with self.assertRaises(kitlib.KitError):
+            self.apply(path, digest)
+        self.assertTrue((victim / "precious.txt").exists())
+        self.assertEqual(self.snapshot(), before)
+
+    def test_id_regex_rejects_newline_dot_and_reserved_names(self):
+        for bad in ("abc\n", "a.", "CON", "con.txt", "../x", ""):
+            with self.assertRaises(kitlib.KitError, msg=repr(bad)):
+                kitlib._check_id(bad, "测试")
+        self.assertEqual(kitlib._check_id("good-name_1.v2", "测试"), "good-name_1.v2")
+
+    def test_corrupt_recipe_gives_kit_error_not_traceback(self):
+        (self.lib / "types").mkdir()
+        (self.lib / "types" / "bad.json").write_text('{"fragments": "oops"}', encoding="utf-8")
+        ref = self.ref_data(type="bad")
+        (self.lib / "refs" / "r").mkdir(parents=True)
+        (self.lib / "refs" / "r" / "ref.json").write_text(json.dumps(ref), encoding="utf-8")
+        with self.assertRaises(kitlib.KitError):
+            kitlib.render("r", library=self.lib)
+
 
 if __name__ == "__main__":
     unittest.main()
