@@ -365,22 +365,30 @@
     },
     "styles": {
       "neutral-photo": {
+        "aesthetics": "自然、克制、真实",
         "avoid": "画面变成插画感、皮肤被过度磨平、手部结构变形",
         "clarity": "面部最清晰，向画面边缘逐级柔化",
         "description": "中性写实摄影：自然皮肤纹理，单一主光，面部最清晰。",
         "light": "单一主光，明暗过渡柔和",
+        "lighting": "单一主光，柔和过渡",
+        "medium": "摄影",
         "medium_desc": "写实人像摄影",
         "name": "neutral-photo",
+        "photo": "人像镜头，浅景深",
         "status": "example",
         "style_desc": "自然、不过度修饰",
         "texture": "保留自然的皮肤纹理，没有塑料感"
       },
       "pastel-gradient": {
+        "aesthetics": "柔和、安静、低对比",
+        "art_style": "粉彩渐变，哑光，细颗粒",
         "avoid": "文字被渐变或光晕盖住，背景出现多余装饰",
         "clarity": "文字最清晰，主体细节次之，渐变背景最柔，整体保持简洁",
         "description": "粉彩渐变，哑光低对比，细颗粒，柔光无投影。",
         "headline_note": "",
         "light": "光线柔和，没有明显投影",
+        "lighting": "柔光，无明显投影",
+        "medium": "数字插画",
         "name": "pastel-gradient",
         "style_desc": "粉彩渐变风格的数字插画",
         "text_style": "粗体无衬线英文",
@@ -574,6 +582,45 @@
           }
         ],
         "name": "poster",
+        "ratios": [
+          "9:16",
+          "1:2"
+        ],
+        "regions": {
+          "calm": {
+            "bbox": [
+              0,
+              0,
+              450,
+              1000
+            ],
+            "role": "background"
+          },
+          "headline": {
+            "bbox": [
+              450,
+              190,
+              550,
+              810
+            ],
+            "role": "text"
+          },
+          "subject": {
+            "bbox": [
+              540,
+              0,
+              1000,
+              1000
+            ],
+            "role": "subject"
+          }
+        },
+        "slot_defaults": {
+          "subject_share": "{{region.subject.height}}",
+          "text_height": "{{region.headline.cy}}",
+          "text_width": "{{region.headline.width}}",
+          "top_share": "{{region.calm.height}}"
+        },
         "version": "0.1.0"
       }
     }
@@ -613,10 +660,6 @@
       "subject": "一只蜷着尾巴的猫的半身像",
       "subject_detail": "猫闭着眼睛，耳朵向前，嘴角微微上扬",
       "subject_placement": "头部位于水平中线，底部在画面下缘被裁切",
-      "subject_share": "46%",
-      "text_height": "50%",
-      "text_width": "62%",
-      "top_share": "45%",
       "type": "poster"
     }
   },

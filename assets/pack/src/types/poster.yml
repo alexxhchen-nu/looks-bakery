@@ -4,6 +4,18 @@
 name: poster
 version: 0.1.0
 description: 上方渐变背景，中部居中文字，下方主体半身像。换主题只改配色、文字、主体。
+# 版式（锁屏安全：上部留空，避开时钟；主体放下部）。bbox 是 [y_min, x_min, y_max, x_max]，0–1000 网格。
+# 参考条目可以用 regions 只覆盖某个区域的 bbox；也可以继续直接写 top_share 等字段，写了就优先。
+ratios: ["9:16", "1:2"]
+regions:
+  calm:     { role: background, bbox: [0, 0, 450, 1000] }
+  headline: { role: text,       bbox: [450, 190, 550, 810] }
+  subject:  { role: subject,    bbox: [540, 0, 1000, 1000] }
+slot_defaults:
+  top_share: "{{region.calm.height}}"
+  text_height: "{{region.headline.cy}}"
+  text_width: "{{region.headline.width}}"
+  subject_share: "{{region.subject.height}}"
 
 fragments:
   - { id: look,       covers: [medium, style, texture, frame], text: "竖幅手机壁纸海报，约 {{ratio}} 的超长比例，输出尺寸约 {{size}} 像素。{{style_desc}}，{{texture}}。" }

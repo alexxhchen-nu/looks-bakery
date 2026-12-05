@@ -59,6 +59,8 @@ metadata:
 
 新增一种部件不用改引擎：在 `assets/pack/src/kinds.yml` 登记一行（`ref_key`、校验器、合并顺序），再建一个同名目录放它的 YAML 文件。登记后，`--<ref_key>` 命令行选项和 `plan.py` 的 `add_<ref_key>` 动作会自动出现。新增类别（例如产品图）只需要在 `types/` 加一个文件。
 
+版式数据：类型文件可以带 `ratios`（支持的比例，写成 宽:高，例如 `9:16`，参考的 `ratio` 要在 10% 以内）和 `regions`（区域，`bbox` 是 `[y_min, x_min, y_max, x_max]`，0–1000 网格）。`slot_defaults` 把区域换算成文字里的百分比，例如 `{{region.calm.height}}`。参考条目可以用 `regions` 只改某个区域的 `bbox`，直接写 `top_share` 之类字段仍然优先。
+
 ## 阶段完成后的下一步
 
 最多列三条，第一条标“推荐”，用户回复编号选择。

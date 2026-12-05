@@ -18,7 +18,7 @@ import kitlib  # noqa: E402
 def describe(pack: dict, type_name: str, chosen: dict, library: Path) -> list[str]:
     """chosen：{种类: 部件名}，这些部件提供默认值，参考条目里不必再写。"""
     type_ = kitlib.resolve(pack, kitlib.recipe_kind(pack), type_name, library)
-    provided: set = set()
+    provided: set = set(type_.get("slot_defaults") or {})
     for kind, name in chosen.items():
         provided |= set(kitlib.resolve(pack, kind, name, library))
     flat: dict[str, list[str]] = {}
@@ -26,6 +26,8 @@ def describe(pack: dict, type_name: str, chosen: dict, library: Path) -> list[st
     switches = {f["when"] for f in type_["fragments"] if f.get("when")}
     for f in type_["fragments"]:
         for n in kitlib.SLOT.findall(f["text"]):
+            if n.startswith("region."):
+                continue
             if "." in n:
                 role, field = n.split(".", 1)
                 roles.setdefault(role, set()).add(field)
@@ -46,6 +48,11 @@ def describe(pack: dict, type_name: str, chosen: dict, library: Path) -> list[st
     if roles:
         lines.append("\n部件必须提供的角色（每个角色含这些字段）：")
         lines += [f"  - {r}（{', '.join(sorted(fs))}）" for r, fs in sorted(roles.items())]
+    if type_.get("ratios"):
+        lines.append(f"\n支持的比例：{', '.join(type_['ratios'])}（参考条目的 ratio 必须相差 10% 以内）")
+    if type_.get("regions"):
+        lines.append("\n版式区域（0–1000 网格，[y_min, x_min, y_max, x_max]）。参考条目可用 regions 只覆盖 bbox：")
+        lines += [f"  - {rid}（{r['role']}）{r['bbox']}" for rid, r in type_["regions"].items()]
     keys = ", ".join(kitlib.ref_keys(pack))
     lines.append(f"\n固定字段：{keys}；image、status、source 可选。比例、百分比、尺寸这类值必须写成字符串。")
     return lines

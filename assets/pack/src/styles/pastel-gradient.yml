@@ -9,3 +9,8 @@ clarity: 文字最清晰，主体细节次之，渐变背景最柔，整体保�
 text_style: 粗体无衬线英文
 headline_note: ""
 avoid: 文字被渐变或光晕盖住，背景出现多余装饰
+# 可选的结构化字段（目前不进文字提示词，留给按目标模型导出）。摄影风格用 photo，其余用 art_style，二选一。
+aesthetics: 柔和、安静、低对比
+lighting: 柔光，无明显投影
+medium: 数字插画
+art_style: 粉彩渐变，哑光，细颗粒

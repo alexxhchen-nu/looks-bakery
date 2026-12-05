@@ -163,6 +163,114 @@ def list_refs(pack: dict, library: Path) -> list[str]:
 
 # ---------------------------------------------------------------- 校验器（按名字登记，种类通过名字选用）
 
+# ---------------------------------------------------------------- 比例与区域（版式数据）
+
+RATIO_TOLERANCE = 0.10  # 参考条目的画幅和版式声明的比例，相对差别在 10% 以内算符合
+
+
+def parse_ratio(text):
+    """'9:16'、'1:2.09' -> 宽/高（浮点数）。不合法返回 None。比例就是比例，不带名字或平台。"""
+    if not isinstance(text, str):
+        return None
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*", text)
+    if not m or float(m.group(1)) <= 0 or float(m.group(2)) <= 0:
+        return None
+    return float(m.group(1)) / float(m.group(2))
+
+
+def ratio_errors(ratio, supported) -> list[str]:
+    if not supported or ratio is None:
+        return []
+    value = parse_ratio(ratio)
+    if value is None:
+        return [f"ratio {ratio!r} 不是比例，应写成 宽:高，例如 9:16"]
+    if any(abs(value - parse_ratio(s)) / parse_ratio(s) <= RATIO_TOLERANCE for s in supported):
+        return []
+    return [f"画幅 {ratio} 不在这个版式支持的比例内：{', '.join(supported)}（允许相差 {int(RATIO_TOLERANCE * 100)}%）"]
+
+
+def _bbox_errors(where: str, bb) -> list[str]:
+    if (not isinstance(bb, list) or len(bb) != 4
+            or any(isinstance(v, bool) or not isinstance(v, int) for v in bb)):
+        return [f"{where}：bbox 必须是 4 个整数 [y_min, x_min, y_max, x_max]"]
+    y0, x0, y1, x1 = bb
+    if not (0 <= y0 < y1 <= 1000 and 0 <= x0 < x1 <= 1000):
+        return [f"{where}：bbox {bb} 必须在 0–1000 之内，且小的在前（先 y 后 x）"]
+    return []
+
+
+def validate_regions(where: str, regions) -> list[str]:
+    if not isinstance(regions, dict) or not regions:
+        return [f"{where}：regions 必须是非空对象"]
+    errs: list[str] = []
+    for rid, r in regions.items():
+        w = f"{where} 区域 {rid}"
+        if not isinstance(rid, str) or not REF_KEY.match(rid):
+            errs.append(f"{w}：区域名只能用小写字母、数字、下划线，且以字母开头")
+        if not isinstance(r, dict) or set(r) != {"role", "bbox"}:
+            errs.append(f"{w}：必须恰好有 role 和 bbox")
+            continue
+        if not isinstance(r["role"], str) or not r["role"]:
+            errs.append(f"{w}：role 必须是非空字符串")
+        errs += _bbox_errors(w, r["bbox"])
+    return errs
+
+
+def ref_region_errors(over, defined: dict) -> list[str]:
+    """参考条目里的 regions 只能改类型已定义区域的 bbox。"""
+    if not isinstance(over, dict):
+        return ["regions 必须是对象，形如 {区域名: {bbox: [...]}}"]
+    errs: list[str] = []
+    for rid, r in over.items():
+        if rid not in defined:
+            errs.append(f"regions 里的 {rid!r} 不是这个类型定义的区域（可用：{', '.join(defined) or '无'}）")
+        elif not isinstance(r, dict) or set(r) != {"bbox"}:
+            errs.append(f"regions.{rid} 只能写 bbox")
+        else:
+            errs += _bbox_errors(f"regions.{rid}", r["bbox"])
+    return errs
+
+
+def merge_regions(base, over) -> dict:
+    out = {rid: {"role": r["role"], "bbox": list(r["bbox"])} for rid, r in (base or {}).items()}
+    for rid, r in (over or {}).items():
+        if rid in out and isinstance(r, dict) and not _bbox_errors("", r.get("bbox")):
+            out[rid]["bbox"] = list(r["bbox"])
+    return out
+
+
+def region_values(regions: dict) -> dict:
+    """每个区域派生出可以写进文字的百分比：height、width、top、bottom、left、right、cx、cy。"""
+    def pct(v):
+        return f"{round(v / 10)}%"
+    out = {}
+    for rid, r in regions.items():
+        y0, x0, y1, x1 = r["bbox"]
+        out[rid] = {"role": r["role"], "height": pct(y1 - y0), "width": pct(x1 - x0), "top": pct(y0),
+                    "bottom": pct(y1), "left": pct(x0), "right": pct(x1), "cx": pct((x0 + x1) / 2),
+                    "cy": pct((y0 + y1) / 2)}
+    return out
+
+
+def type_extra_errors(label: str, name: str, t: dict) -> list[str]:
+    """类型文件里可选的版式数据：ratios、regions、slot_defaults。"""
+    where = f"{label} {name}"
+    errs: list[str] = []
+    if "ratios" in t:
+        rs = t["ratios"]
+        if not isinstance(rs, list) or not rs or any(parse_ratio(r) is None for r in rs):
+            errs.append(f"{where}：ratios 必须是非空列表，每项写成 宽:高，例如 9:16")
+    if "regions" in t:
+        errs += validate_regions(where, t["regions"])
+    if "slot_defaults" in t:
+        sd = t["slot_defaults"]
+        if not isinstance(sd, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in sd.items()):
+            errs.append(f"{where}：slot_defaults 必须是 {{槽位: 文字}}")
+        elif sd and "regions" not in t:
+            errs.append(f"{where}：slot_defaults 需要 regions")
+    return errs
+
+
 def validate_fragments(label: str, name: str, t, blocks: dict) -> list[str]:
     if not isinstance(t, dict):
         return [f"{label} {name}：必须是对象"]
@@ -194,6 +302,7 @@ def validate_fragments(label: str, name: str, t, blocks: dict) -> list[str]:
                     errs.append(f"{where}：covers 里的 {c!r} 不在块库中")
         if "when" in f and not isinstance(f["when"], str):
             errs.append(f"{where}：when 必须是槽位名")
+    errs += type_extra_errors(label, name, t)
     return errs
 
 
@@ -323,23 +432,28 @@ def validate_blocks(b: dict) -> list[str]:
 # ---------------------------------------------------------------- 参考条目检查与渲染
 
 def check_ref(ref: dict, type_: dict, pack: dict) -> list[str]:
-    """参考条目本身的问题：未知字段、值类型。"""
+    """参考条目本身的问题：未知字段、值类型、区域、画幅。"""
     errs: list[str] = []
     when_names = {f["when"] for f in type_["fragments"] if f.get("when")}
     text_names = {n.split(".")[0] for f in type_["fragments"] for n in SLOT.findall(f["text"])}
     allowed = reserved_keys(pack) | text_names | when_names | OPTIONAL_EXTRA
+    if type_.get("regions"):
+        allowed.add("regions")
     reserved = reserved_keys(pack)
     for k, v in ref.items():
         if k in reserved:
             continue
         if k not in allowed:
             errs.append(f"未知字段 {k!r}（可能拼错）")
+        elif k == "regions":
+            errs += ref_region_errors(v, type_.get("regions") or {})
         elif k in when_names and k not in text_names:
             # 纯开关：必须是布尔值，字符串 "false" 会被当成真
             if not isinstance(v, bool):
                 errs.append(f"{k} 必须是 true 或 false，实际是 {v!r}")
         elif not isinstance(v, str):
             errs.append(f"{k} 必须是字符串，实际是 {type(v).__name__} {v!r}（比例、百分比、尺寸要加引号）")
+    errs += ratio_errors(ref.get("ratio"), type_.get("ratios"))
     return errs
 
 
@@ -388,6 +502,12 @@ def render_ref(ref_id: str, ref: dict, pack: dict, library: Path, overrides: dic
     extra = ctx.get("avoid_extra")
     if extra and isinstance(ctx.get("avoid"), str) and isinstance(extra, str):
         ctx["avoid"] = ctx["avoid"] + "，" + extra
+    regions = merge_regions(type_.get("regions"), ref.get("regions") if isinstance(ref.get("regions"), dict) else None)
+    if regions:
+        ctx["region"] = region_values(regions)
+        for slot, template in (type_.get("slot_defaults") or {}).items():
+            if ctx.get(slot) is None:
+                ctx[slot] = SLOT.sub(lambda m: str(_lookup(ctx, m.group(1)) or ""), template)
 
     missing: list[str] = []
     parts: list[str] = []

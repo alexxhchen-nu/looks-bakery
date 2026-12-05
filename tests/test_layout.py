@@ -1,0 +1,111 @@
+"""版式数据：regions、slot_defaults、ratios。运行：python -m unittest discover tests"""
+import copy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import kitlib  # noqa: E402
+
+
+class LayoutBase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.lib = Path(self._tmp.name)
+        self.pack = kitlib.load_pack()
+
+    def ref(self, **kw):
+        r = copy.deepcopy(self.pack["refs"]["example-poster"])
+        r.update(kw)
+        return r
+
+    def render(self, ref):
+        return kitlib.render_ref("t", ref, self.pack, self.lib)
+
+
+class TestDerivedDefaults(LayoutBase):
+    def test_example_has_no_explicit_geometry_and_still_renders_the_same_numbers(self):
+        ref = self.ref()
+        for k in ("top_share", "text_height", "text_width", "subject_share"):
+            self.assertNotIn(k, ref)
+        out = self.render(ref)
+        for needle in ("上方约 45%", "竖向约 50%", "宽度约占画面 62%", "占画面下方约 46%"):
+            self.assertIn(needle, out)
+
+    def test_region_override_changes_the_text(self):
+        out = self.render(self.ref(regions={"subject": {"bbox": [520, 0, 1000, 1000]}}))
+        self.assertIn("占画面下方约 48%", out)
+        self.assertIn("上方约 45%", out)
+
+    def test_explicit_old_field_still_wins(self):
+        out = self.render(self.ref(subject_share="49%"))
+        self.assertIn("占画面下方约 49%", out)
+
+
+class TestRegionValidation(LayoutBase):
+    def assert_refused(self, ref, needle):
+        with self.assertRaises(kitlib.KitError) as cm:
+            self.render(ref)
+        self.assertIn(needle, str(cm.exception))
+
+    def test_unknown_region(self):
+        self.assert_refused(self.ref(regions={"footer": {"bbox": [0, 0, 10, 10]}}), "footer")
+
+    def test_bad_bbox(self):
+        for bad in ([0, 0, 10], [10, 0, 5, 10], [0, 0, 1001, 10], [0, 0, 10.5, 10], "x"):
+            self.assert_refused(self.ref(regions={"subject": {"bbox": bad}}), "bbox")
+
+    def test_override_may_only_set_bbox(self):
+        self.assert_refused(self.ref(regions={"subject": {"bbox": [0, 0, 10, 10], "role": "text"}}), "只能写 bbox")
+
+    def test_regions_on_a_type_without_regions_is_unknown_field(self):
+        ref = copy.deepcopy(self.pack["refs"]["example-portrait"])
+        ref["regions"] = {"x": {"bbox": [0, 0, 10, 10]}}
+        with self.assertRaises(kitlib.KitError) as cm:
+            kitlib.render_ref("t", ref, self.pack, self.lib)
+        self.assertIn("未知字段", str(cm.exception))
+
+    def test_type_regions_are_validated(self):
+        t = copy.deepcopy(self.pack["parts"]["types"]["poster"])
+        t["regions"]["calm"]["bbox"] = [500, 0, 100, 1000]
+        errs = kitlib.validate_fragments("类型", "poster", t, self.pack["blocks"]["blocks"])
+        self.assertTrue(any("bbox" in e for e in errs), errs)
+        t = copy.deepcopy(self.pack["parts"]["types"]["poster"])
+        del t["regions"]
+        errs = kitlib.validate_fragments("类型", "poster", t, self.pack["blocks"]["blocks"])
+        self.assertTrue(any("slot_defaults 需要 regions" in e for e in errs), errs)
+
+
+class TestRatios(LayoutBase):
+    def test_parse(self):
+        self.assertAlmostEqual(kitlib.parse_ratio("9:16"), 0.5625)
+        self.assertAlmostEqual(kitlib.parse_ratio("1:2.09"), 1 / 2.09)
+        for bad in ("portrait", "9/16", "0:5", "", None, 3):
+            self.assertIsNone(kitlib.parse_ratio(bad), repr(bad))
+
+    def test_shipped_refs_and_library_style_ratios_pass(self):
+        for r in ("1:2.00", "1:2.09", "1:2.20", "9:16"):
+            self.render(self.ref(ratio=r))
+
+    def test_wrong_ratio_is_refused(self):
+        for r in ("16:9", "4:5", "1:1"):
+            with self.assertRaises(kitlib.KitError, msg=r) as cm:
+                self.render(self.ref(ratio=r))
+            self.assertIn("不在这个版式支持的比例内", str(cm.exception))
+
+    def test_ratio_must_be_a_ratio(self):
+        with self.assertRaises(kitlib.KitError) as cm:
+            self.render(self.ref(ratio="portrait"))
+        self.assertIn("不是比例", str(cm.exception))
+
+    def test_type_without_ratios_accepts_any(self):
+        ref = copy.deepcopy(self.pack["refs"]["example-portrait"])
+        ref["ratio"] = "16:9"
+        kitlib.render_ref("t", ref, self.pack, self.lib)
+
+
+if __name__ == "__main__":
+    unittest.main()
