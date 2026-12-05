@@ -408,6 +408,21 @@
         "style_desc": "粉彩渐变风格的数字插画",
         "text_style": "粗体无衬线英文",
         "texture": "哑光、低对比、带细微颗粒"
+      },
+      "soft-3d-character": {
+        "aesthetics": "柔和、干净、统一",
+        "art_style": "柔和的风格化 3D，哑光材质",
+        "avoid": "文字、标签、色卡、特写、多余的人物、光泽高光、背景里的场景",
+        "clarity": "所有视角都同样清晰，角色轮廓干净",
+        "description": "柔和风格化 3D 角色：哑光材质，正面均匀漫射光，没有投影。",
+        "light": "正面平整均匀的漫射光，没有投影，没有边缘光",
+        "lighting": "平整均匀的漫射光，无投影",
+        "medium": "3D 渲染",
+        "medium_desc": "风格化 3D 角色渲染",
+        "name": "soft-3d-character",
+        "status": "example",
+        "style_desc": "柔和、干净、统一的造型语言",
+        "texture": "哑光材质，没有光泽高光"
       }
     },
     "types": {
@@ -493,6 +508,135 @@
         "slot_defaults": {
           "margin": "{{region.hero.top}}",
           "subject_share": "{{region.hero.height}}"
+        },
+        "version": "0.1.0"
+      },
+      "character-sheet": {
+        "description": "同一个角色的四个全身视角（正面、四分之三、侧面、背面）并排，纯色背景、均匀光、没有文字。用来固定角色，不是剧情画面。",
+        "fragments": [
+          {
+            "covers": [
+              "medium",
+              "style",
+              "texture"
+            ],
+            "id": "look",
+            "text": "{{medium_desc}}，{{style_desc}}，{{texture}}。"
+          },
+          {
+            "covers": [
+              "frame",
+              "layout"
+            ],
+            "id": "sheet",
+            "text": "{{ratio}} 画幅（约 {{size}} 像素）的角色设定图：四个全身视角并排，{{views}}。每个视角约占画面宽度的 {{region.front.width}}、高度的 {{region.front.height}}，同一比例、站在同一条地平线上，视角之间留出明显的空隙。"
+          },
+          {
+            "covers": [
+              "subject"
+            ],
+            "id": "character",
+            "text": "角色：{{character}}。"
+          },
+          {
+            "covers": [
+              "subject"
+            ],
+            "id": "wardrobe",
+            "text": "服装：{{wardrobe}}。"
+          },
+          {
+            "covers": [
+              "subject"
+            ],
+            "id": "pose",
+            "text": "{{pose}}。{{expression}}。"
+          },
+          {
+            "covers": [
+              "subject"
+            ],
+            "id": "consistency",
+            "text": "{{consistency}}。"
+          },
+          {
+            "covers": [
+              "scene",
+              "color"
+            ],
+            "id": "color",
+            "text": "背景是纯色的{{bg.name}}（{{bg.hex}}），没有任何场景；角色的点缀色是{{accent.name}}（{{accent.hex}}）。"
+          },
+          {
+            "covers": [
+              "light"
+            ],
+            "id": "light",
+            "text": "{{light}}。"
+          },
+          {
+            "covers": [
+              "clarity"
+            ],
+            "id": "clarity",
+            "text": "{{clarity}}。"
+          },
+          {
+            "covers": [
+              "avoid"
+            ],
+            "id": "avoid",
+            "text": "避免{{avoid}}。"
+          }
+        ],
+        "name": "character-sheet",
+        "ratios": [
+          "16:9",
+          "3:2"
+        ],
+        "regions": {
+          "back": {
+            "bbox": [
+              60,
+              780,
+              940,
+              970
+            ],
+            "role": "view"
+          },
+          "front": {
+            "bbox": [
+              60,
+              30,
+              940,
+              250
+            ],
+            "role": "view"
+          },
+          "side": {
+            "bbox": [
+              60,
+              530,
+              940,
+              750
+            ],
+            "role": "view"
+          },
+          "three_quarter": {
+            "bbox": [
+              60,
+              280,
+              940,
+              500
+            ],
+            "role": "view"
+          }
+        },
+        "slot_defaults": {
+          "consistency": "每个视角里都是同一个角色：脸、发型、身体、服装和比例完全一致，不要改动、美化或重新设计角色",
+          "expression": "表情平静，正面视角里眼睛看向观者",
+          "pose": "每个视角都是放松的 A 字站姿：双臂离开身体约 30 度，双手空着、手指微微分开，双脚略微分开",
+          "views": "从左到右依次是：正面、向画面左侧转四分之三、朝向画面右侧的正侧面、背面"
         },
         "version": "0.1.0"
       },
@@ -832,6 +976,17 @@
     }
   },
   "refs": {
+    "example-character": {
+      "character": "小满，29 岁，旅行修理工，性格好奇、沉稳。偏圆的脸，大而圆的眼睛，小鼻子；齐刘海短发，戴一个小小的圆框眼镜",
+      "palette": "example-warm-neutral",
+      "ratio": "16:9",
+      "size": "3200×1800",
+      "source": "合成示例，不来自某张参考图",
+      "status": "example",
+      "style": "soft-3d-character",
+      "type": "character-sheet",
+      "wardrobe": "米色短外套（拉链在画面左侧），深蓝色工装裤，棕色短皮靴；斜挎一个小工具包，背带从画面右侧肩膀斜到左侧腰间"
+    },
     "example-hero": {
       "background": "背景是简洁的纯色台面和墙面，没有其他物体",
       "palette": "example-warm-neutral",

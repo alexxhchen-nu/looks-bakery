@@ -183,5 +183,42 @@ class TestSplitTwoPanel(LayoutBase):
         self.assertIn("不在这个版式支持的比例内", str(cm.exception))
 
 
+class TestCharacterSheet(LayoutBase):
+    """第四个版式，也是第一个非商业的：同一个角色的多个固定角度。"""
+
+    def sheet(self, **kw):
+        r = copy.deepcopy(self.pack["refs"]["example-character"])
+        r.update(kw)
+        return kitlib.render_ref("t", r, self.pack, self.lib)
+
+    def test_defaults_carry_the_consistency_rules(self):
+        out = self.sheet()
+        for needle in ("四个全身视角并排", "同一条地平线", "A 字站姿", "不要改动、美化或重新设计角色", "没有任何场景"):
+            self.assertIn(needle, out)
+        self.assertIn("约占画面宽度的 22%", out)
+
+    def test_region_width_follows_the_override(self):
+        out = self.sheet(regions={"front": {"bbox": [60, 30, 940, 330]}})
+        self.assertIn("约占画面宽度的 30%", out)
+
+    def test_wording_defaults_can_be_replaced(self):
+        out = self.sheet(expression="表情自信，微笑")
+        self.assertIn("表情自信，微笑", out)
+        self.assertNotIn("眼睛看向观者", out)
+
+    def test_square_ratio_refused(self):
+        with self.assertRaises(kitlib.KitError):
+            self.sheet(ratio="1:1")
+
+    def test_no_text_or_scene_slots_are_required(self):
+        r = copy.deepcopy(self.pack["refs"]["example-character"])
+        for k in ("character", "wardrobe"):
+            del r[k]
+            with self.assertRaises(kitlib.KitError) as cm:
+                kitlib.render_ref("t", r, self.pack, self.lib)
+            self.assertIn("缺少槽位", str(cm.exception))
+            r = copy.deepcopy(self.pack["refs"]["example-character"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -102,3 +102,19 @@ Found with TinyFish search, then read in full.
 | Comic or manga page | Panel grids: 6-panel (2x3, the common page), 9-panel (3x3, slow scenes), manga 3-row pages, rows of tall panels. A template site lists 23 layouts. |
 | Landscape or scene | Three layers: foreground, middle ground, background; framing elements help when the subject is far away. |
 | Framed art | Tarot-card style frames and album covers: a border or frame around a central image plus a title area. |
+
+## Character sheet (built 2026-12-05)
+
+Sources read in full, both MIT: [MengTo/Skills `character-turnaround-sheet`](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/character-turnaround-sheet/references/prompts.md) and [vargHQ/skills `varg-character-design`](https://github.com/vargHQ/skills/blob/main/varg-character-design/references/sheet-prompts.md). We learned the structure and wrote our own sentences.
+
+What they agree on, and what `character-sheet` does with it:
+
+| Common practice | In our type |
+|---|---|
+| 3 to 4 full-body views (front, three-quarter, side, back) side by side, same scale, one shared ground line, clear gaps | Four equal regions; wording says same scale, one ground line, gaps |
+| Relaxed A-pose, arms about 30 degrees out, empty hands, feet slightly apart | Default `pose` wording (replaceable) |
+| Flat light-grey background (white tends to overexpose), even soft light, no cast shadows, matte materials, no text | Style `soft-3d-character`; background taken from the palette's `bg` |
+| "Same character in every panel: identical face, hair, body, outfit, proportions; do not redesign" | Default `consistency` wording |
+| Each design detail names which side it sits on | Wardrobe slot; sides are in viewer coordinates |
+
+Not built yet (other sheet kinds in the same sources): six-view model sheet with head close-ups, face-left/body-right split sheet, expression sheet, outfit sheet, prop sheet, labelled bible (text version for people, text-free twin for models). Logged in issue #30.

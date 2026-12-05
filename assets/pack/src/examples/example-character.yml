@@ -1,0 +1,10 @@
+# 合成示例，不来自某张参考图。原创角色，用来测试"多个固定角度并排"的版式。
+type: character-sheet
+style: soft-3d-character
+palette: example-warm-neutral
+status: example
+source: 合成示例，不来自某张参考图
+ratio: "16:9"
+size: "3200×1800"
+character: 小满，29 岁，旅行修理工，性格好奇、沉稳。偏圆的脸，大而圆的眼睛，小鼻子；齐刘海短发，戴一个小小的圆框眼镜
+wardrobe: 米色短外套（拉链在画面左侧），深蓝色工装裤，棕色短皮靴；斜挎一个小工具包，背带从画面右侧肩膀斜到左侧腰间

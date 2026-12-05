@@ -21,7 +21,7 @@ You describe an image look once (its colours, style, and where things sit). The 
 
 ## What works today
 
-- Save a reference, change its colours or subject, get the prompt. Layouts exist for a **phone wallpaper** (calm top, subject below), a **centered hero** (one subject in the middle, no text, for products, avatars and mascots) and a **split two-panel** (two areas, side by side or top and bottom, for before/after and photo-vs-drawing).
+- Save a reference, change its colours or subject, get the prompt. Layouts exist for a **phone wallpaper** (calm top, subject below), a **centered hero** (one subject in the middle, no text, for products, avatars and mascots) a **split two-panel** (two areas, side by side or top and bottom, for before/after and photo-vs-drawing) and a **character sheet** (the same character from the front, three-quarter, side and back, for keeping a character consistent).
 - Each layout says which picture shapes it suits and refuses others.
 - Restore anything from the trash through the same safe-save steps.
 - Automatic checks run on Windows, Mac and Linux. All pass.

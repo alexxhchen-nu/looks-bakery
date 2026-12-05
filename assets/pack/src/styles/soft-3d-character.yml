@@ -1,0 +1,15 @@
+# 风格：柔和的风格化 3D 角色渲染，用于角色设定图，只作起点，不来自某张参考图。
+name: soft-3d-character
+status: example
+description: 柔和风格化 3D 角色：哑光材质，正面均匀漫射光，没有投影。
+medium_desc: 风格化 3D 角色渲染
+style_desc: 柔和、干净、统一的造型语言
+texture: 哑光材质，没有光泽高光
+light: 正面平整均匀的漫射光，没有投影，没有边缘光
+clarity: 所有视角都同样清晰，角色轮廓干净
+avoid: 文字、标签、色卡、特写、多余的人物、光泽高光、背景里的场景
+# 可选的结构化字段（目前不进文字提示词，留给按目标模型导出）。
+aesthetics: 柔和、干净、统一
+lighting: 平整均匀的漫射光，无投影
+medium: 3D 渲染
+art_style: 柔和的风格化 3D，哑光材质
