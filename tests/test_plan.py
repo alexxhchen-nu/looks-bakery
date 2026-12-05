@@ -288,6 +288,18 @@ class TestHostileInput(PlanBase):
         with self.assertRaises(kitlib.KitError):
             kitlib.render("r", library=self.lib)
 
+    def test_legacy_library_hint(self):
+        home = Path(self._tmp.name) / "home"
+        (home / "looks-bakery-library").mkdir(parents=True)
+        env = {k: v for k, v in __import__("os").environ.items()
+               if k not in ("LOOKS_BAKERY_LIBRARY", "LOOKS_BAKERY_HOME")}
+        with mock.patch.dict("os.environ", env, clear=True), mock.patch.object(Path, "home", return_value=home):
+            self.assertIn("looks-bakery-library", kitlib.legacy_hint(home / "looks-bakery" / "library"))
+            (home / "looks-bakery" / "library").mkdir(parents=True)
+            self.assertIsNone(kitlib.legacy_hint(home / "looks-bakery" / "library"))
+        with mock.patch.dict("os.environ", {"LOOKS_BAKERY_LIBRARY": "x"}):
+            self.assertIsNone(kitlib.legacy_hint(home / "nope"))
+
 
 if __name__ == "__main__":
     unittest.main()

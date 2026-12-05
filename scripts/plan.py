@@ -79,11 +79,23 @@ def target_sha(lib: Path, kind: str, name: str):
     return sha_file(p) if p.is_file() else None
 
 
+def _replace(src: Path, dst: Path) -> None:
+    """os.replace，遇到 Windows 上杀毒或索引程序短暂占用目录（PermissionError）时重试几次。"""
+    for attempt in range(6):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.05 * (attempt + 1))
+
+
 def atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(data)
-    os.replace(tmp, path)
+    _replace(tmp, path)
 
 
 def plan_digest(plan: dict) -> str:
@@ -328,7 +340,7 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
         final = _inside(library, library / "refs" / name)
         if verb == "delete":
             trash.mkdir(parents=True)
-            os.replace(final, trash / name)
+            _replace(final, trash / name)
             return {"output_sha256": None, "trash": str(trash)}
         stage = _inside(library, library / "refs" / f".stage-{tag}")
         shutil.rmtree(stage, ignore_errors=True)
@@ -347,13 +359,13 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
                 shutil.copyfile(final / op["data"]["image"], stage / op["data"]["image"])
             if verb == "replace":
                 trash.mkdir(parents=True)
-                os.replace(final, trash / name)
+                _replace(final, trash / name)
                 used_trash = True
             try:
-                os.replace(stage, final)
+                _replace(stage, final)
             except BaseException:
                 if used_trash:
-                    os.replace(trash / name, final)
+                    _replace(trash / name, final)
                 raise
         finally:
             shutil.rmtree(stage, ignore_errors=True)
@@ -362,7 +374,7 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
     final = _inside(library, library / kind / f"{name}.json")
     if verb == "delete":
         trash.mkdir(parents=True)
-        os.replace(final, trash / final.name)
+        _replace(final, trash / final.name)
         return {"output_sha256": None, "trash": str(trash)}
     final.parent.mkdir(parents=True, exist_ok=True)
     stage = _inside(library, final.with_name(f".stage-{tag}.json"))
@@ -371,13 +383,13 @@ def _execute_op(op: dict, library: Path, digest: str, pack: dict) -> dict:
     try:
         if verb == "replace":
             trash.mkdir(parents=True)
-            os.replace(final, trash / final.name)
+            _replace(final, trash / final.name)
             used_trash = True
         try:
-            os.replace(stage, final)
+            _replace(stage, final)
         except BaseException:
             if used_trash:
-                os.replace(trash / final.name, final)
+                _replace(trash / final.name, final)
             raise
     finally:
         stage.unlink(missing_ok=True)

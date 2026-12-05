@@ -133,6 +133,10 @@ class TestKindsValidation(unittest.TestCase):
     def test_reserved_directory_name(self):
         self.assert_error(self.kinds(refs=dict(self.kinds()["styles"], ref_key="r", order=20)), "保留名")
 
+    def test_ref_key_that_collides_with_cli_options(self):
+        for rk in ("library", "list", "help"):
+            self.assert_error(self.kinds(extra=dict(self.kinds()["styles"], ref_key=rk, order=20)), "保留字段")
+
 
 @unittest.skipUnless(HAVE_YAML, "需要 PyYAML 才能测试构建")
 class TestNewKindWithoutEngineChanges(unittest.TestCase):
