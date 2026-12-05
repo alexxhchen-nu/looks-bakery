@@ -32,3 +32,28 @@ Layout must work for any image type, not only posters: portraits, product shots,
 ## Issues
 
 Created from this note: see the issue list labelled `layout`.
+
+## Layout vs style (clarified 2026-12-05)
+
+Layout (composition) = where things sit in the frame. Style = how it looks (medium, light, texture). Palette = colors. They are separate blocks, and the web agrees: composition and framing parameters set spatial layout and angle "without touching the visual genre". looks-bakery already has `style` and `palette` as parts; `layout` is the missing one.
+
+## Option catalogue by image type
+
+Collected with TinyFish search and web search, not yet reviewed against the user's own references.
+
+| Image type | Layout options found |
+|---|---|
+| Any image | centered / symmetrical, rule of thirds, golden ratio, diagonal, leading lines, frame within frame, negative space, fill the frame, rule of odds, layers and depth, one-point perspective |
+| Poster / graphic | Swiss modular or column grid (flush-left, asymmetric), centered stack, split (top/bottom or left/right), full-bleed, type-led, triptych or grid, billboard-style, multi-column |
+| Product | hero shot (centered, largest), flat lay (3x3 method, hero on a gridline intersection), knolling (right angles, overhead), scene or seasonal set |
+| UI / web hero | headline-led, image-led, split, search-led, announcement, product-picker (about seven base arrangements, sometimes stacked) |
+| Portrait / film | headroom, lead room, look space, close crop with negative space |
+
+Camera angle and shot size are a separate axis from layout; keep them out of the layout block.
+
+## Candidate starters (to confirm with the user)
+
+- Poster: centered stack; split two-panel
+- Product: flat lay 3x3
+- Portrait: rule of thirds with negative space
+- UI: split hero
